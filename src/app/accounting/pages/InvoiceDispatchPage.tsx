@@ -2,14 +2,16 @@ import { downloadBrowserFile } from "@/shared/helpers/downloadBrowserFile";
 import DataTable from "@/components/DataTable";
 import { BlockingSpinner } from "@/components/common/BlockingSpinner";
 import { BackArrowButton } from "@/components/common/BackArrowButton";
+import { TotalsSummary } from "@/components/common/TotalsSummary";
 import { buildApiUrl } from "@/shared/config/api";
 import { apiRequest } from "@/shared/helpers/apiRequest";
 import { formatDate } from "@/shared/helpers/formatDate";
 import { toast } from "@/shared/ui/toast";
 import { useAuthStore } from "@/app/auth/store/auth.store";
+import { hasPermission } from "@/shared/security/permissions";
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
 import { Workbook } from "exceljs";
-import { FileSpreadsheet } from "lucide-react";
+import { FileSpreadsheet, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -97,13 +99,18 @@ export default function InvoiceDispatchPage() {
   const user = useAuthStore((state) => state.user);
   const estadoSunat = "PENDIENTE";
   const [rows, setRows] = useState<InvoiceDispatchRow[]>([]);
+  const [visibleRows, setVisibleRows] = useState<InvoiceDispatchRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   const loadInvoices = useCallback(
     async () => {
       setLoading(true);
+      setLoadError("");
       try {
         const allRows: InvoiceDispatchRow[] = [];
+        const companyId = safeNumber(user?.companyId);
+        if (companyId <= 0) throw new Error("No se pudo identificar la compañía de la sesión.");
         for (let page = 1; ; page += 1) {
           const query = new URLSearchParams({
             soloServicio: "false",
@@ -111,8 +118,7 @@ export default function InvoiceDispatchPage() {
             page: String(page),
             pageSize: String(PAGE_SIZE),
           });
-          const companyId = safeNumber(user?.companyId);
-          if (companyId > 0) query.set("companiaId", String(companyId));
+          query.set("companiaId", String(companyId));
           query.set("estadoSunat", estadoSunat);
 
           const response = await apiRequest<unknown>({
@@ -140,7 +146,9 @@ export default function InvoiceDispatchPage() {
       } catch (error) {
         console.error("Error cargando facturas OSE", error);
         setRows([]);
-        toast.error("No se pudo cargar facturas.");
+        const message = error instanceof Error ? error.message : "No se pudo cargar facturas pendientes.";
+        setLoadError(message);
+        toast.error(message);
       } finally {
         setLoading(false);
       }
@@ -154,7 +162,7 @@ export default function InvoiceDispatchPage() {
 
   const totals = useMemo(
     () =>
-      rows.reduce(
+      visibleRows.reduce(
         (acc, row) => {
           acc.count += 1;
           acc.total += row.total;
@@ -162,7 +170,7 @@ export default function InvoiceDispatchPage() {
         },
         { count: 0, total: 0 },
       ),
-    [rows],
+    [visibleRows],
   );
 
   const exportExcel = useCallback(async () => {
@@ -228,7 +236,7 @@ export default function InvoiceDispatchPage() {
               Ver
             </button>
           ) : (
-            <span className="text-slate-400">-</span>
+            <span className="text-xs text-amber-700" title="El comprobante no tiene una venta asociada para reconstruir el envío">Sin venta asociada</span>
           );
         },
       }),
@@ -290,53 +298,36 @@ export default function InvoiceDispatchPage() {
         show={loading}
         text="Cargando documentos pendientes de envío..."
       />
-      <section className="rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm sm:px-5">
-        <div className="flex flex-col gap-3 desktop:flex-row desktop:items-end desktop:justify-between">
-          <div className="grid w-full grid-cols-[auto_auto] gap-2 desktop:w-auto">
-            <div className="shrink-0">
-              <BackArrowButton
-                fallbackTo="/accounting"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 bg-white text-black transition-colors hover:bg-slate-100"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => void exportExcel()}
-              disabled={loading || !rows.length}
-              className="inline-flex h-10 items-center justify-center gap-2 self-end rounded-md border border-emerald-300 bg-emerald-50 px-3 text-sm font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-60"
-            >
-              <FileSpreadsheet className="h-4 w-4" />
-              Excel
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:w-72">
-            <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
-              <p className="text-xs font-semibold uppercase text-slate-500">
-                Pendientes OSE
-              </p>
-              <p className="text-lg font-bold text-slate-900">{totals.count}</p>
-            </div>
-            <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-right">
-              <p className="text-xs font-semibold uppercase text-slate-500">
-                Total S/
-              </p>
-              <p className="text-lg font-bold text-slate-900">
-                {formatMoney(totals.total)}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
+      {!hasPermission(user, "VENTAS.CAPTURAR") && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">Para abrir y reenviar comprobantes necesitas el permiso Captura de ventas.</p>
+      )}
+      {loadError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{loadError}</p>}
       <DataTable
         data={rows}
         columns={columns}
         isLoading={loading}
-        showSearch={false}
-        emptyMessage="No hay facturas ni notas de crédito pendientes de envío a OSE."
+        toolbarLayout="filters-inline"
+        searchPlaceholder="Buscar comprobante, cliente o estado..."
+        filterKeys={["comprobante", "fechaEmision", "cliente", "documentoCliente", "estado", "estadoSunat", "codigoSunat", "mensajeSunat"]}
+        onFilteredDataChange={setVisibleRows}
+        toolbarLeading={<BackArrowButton fallbackTo="/accounting" className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-100" />}
+        toolbarAction={
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => void loadInvoices()} disabled={loading} title="Actualizar" aria-label="Actualizar" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800 text-white transition-colors hover:bg-slate-700 disabled:opacity-50">
+              <RefreshCw className="h-4 w-4" />
+            </button>
+            <button type="button" onClick={() => void exportExcel()} disabled={loading || !rows.length} title="Exportar a Excel" aria-label="Exportar a Excel" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-600 text-white transition-colors hover:bg-emerald-700 disabled:opacity-50">
+              <FileSpreadsheet className="h-4 w-4" />
+            </button>
+          </div>
+        }
+        emptyMessage={loadError ? "No se pudieron consultar los pendientes." : "No hay facturas ni notas de crédito pendientes de envío a OSE."}
         initialPageSize={50}
         tableMaxHeight="68vh"
+        footerContent={<TotalsSummary items={[
+          { label: "Pendientes OSE", value: loadError ? "—" : totals.count },
+          { label: "Total S/", value: loadError ? "—" : formatMoney(totals.total) },
+        ]} />}
       />
     </div>
   );

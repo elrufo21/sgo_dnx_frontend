@@ -53,7 +53,7 @@ export default [
     handle: {
       breadcrumb: [
         { label: "Contabilidad", to: "/accounting" },
-        { label: "Envio de facturas" },
+        { label: "Envío de facturas pendientes" },
       ],
     },
   },

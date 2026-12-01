@@ -8,7 +8,7 @@ La API consulta `dbo.listaNotaPedidoWEB`, que agrega el concepto al final de la 
 
 ## Anulación
 
-Las facturas y boletas siguen su flujo electrónico. Una **PROFORMA V** se anula localmente desde su vista, con reposición de inventario para sus productos inventariables.
+Las facturas y boletas siguen su flujo electrónico. Una **PROFORMA V** se anula localmente desde su vista, con reposición de inventario para sus productos inventariables. En el detalle web de una factura anulada, PV y SV de cada producto y el indicador PVS de la venta se muestran en cero con la leyenda **Puntos anulados**, tanto al anular como al reabrirla. Los valores históricos permanecen en los detalles de la base de datos; los acumulados consultados excluyen notas anuladas.
 
 ## Totales del listado
 

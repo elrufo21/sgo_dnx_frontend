@@ -17,9 +17,9 @@ En ventas (captura HTML y cobro POS) y al registrar **Pago Varios**, elegir **YA
 La regla compartida está en `src/shared/helpers/paymentBank.ts`; la API de Pago Varios también normaliza estas formas a BCP antes de registrarlas. Se comprueba con `node --experimental-strip-types scripts/verify-payment-bank.mjs`.
 Un número de operación ya usado para la misma entidad bancaria no puede registrarse otra vez y se informa el motivo exacto. Una venta **PAGO/VARIOS** ya pagada no puede anularse desde Lista de ventas.
 
-El modal **Pago Varios** incluye las pestañas **Pendientes** y **Pagos realizados**. Conserva una altura fija adaptable a la pantalla al cambiar de pestaña. La segunda replica el historial del escritorio y permite filtrar los pagos registrados por rango de fechas.
+El modal **Pago Varios** incluye las pestañas **Pendientes** y **Pagos realizados**. Conserva una altura fija adaptable a la pantalla al cambiar de pestaña. La segunda replica el historial del escritorio y permite filtrar los pagos registrados por rango de fechas. Su pie de paginación compartido con los listados permite elegir 10, 20, 50 o 100 filas y navegar entre páginas; queda visible al desplazar la tabla. Al abrir de nuevo el modal se inicia con 10 filas y la primera página; una consulta nueva también vuelve a la primera página.
 
-Cada vez que se abre el modal, muestra la lista de **Pendientes**, incluso si se cerró desde el historial o desde el detalle de un pago realizado.
+Cada vez que se abre el modal, muestra la lista de **Pendientes**, incluso si se cerró desde el historial o desde el detalle de un pago realizado. El filtro de **Pagos realizados** se reinicia cada vez que se abre el modal: desde el primer hasta el último día del mes calendario actual. Al entrar en esa pestaña se consulta ese rango; cambiar la fecha de inicio no consulta, mientras que aceptar una fecha final en el calendario o pulsar **Buscar** aplica el rango elegido. Las respuestas anteriores se descartan al cerrar el modal o iniciar otra búsqueda.
 
 Al abrir Pago Varios, la carga de productos y clientes de Ventas no muestra el indicador general encima del modal; la lista conserva su propio mensaje de carga. Al cerrar el modal, el indicador general vuelve a mostrarse si esas consultas aún continúan. Las cargas de registro, captura y reenvío mantienen su indicador habitual.
 

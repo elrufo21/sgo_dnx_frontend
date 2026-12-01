@@ -1,0 +1,11 @@
+# Ingresos y salidas generales
+
+La vista **Caja → Ingresos y salidas generales** (`/cash-general-movements`) requiere `CAJA.VER`. Al entrar consulta el mes calendario actual. Permite seleccionar Salidas o Ingresos, buscar por encargado o descripción y consultar otro rango con **Buscar** o al elegir la fecha final. La búsqueda de texto filtra las filas cargadas; cantidad y total corresponden a las filas filtradas de la pestaña activa.
+
+`GET /api/v1/GeneralCashMovements?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` requiere autenticación y el permiso `CAJA.VER`; usa `dbo.uspListarArchivosWEB`. El [script SQL](../../sgo_dnx_backend/scripts/sql/20261130_uspListarArchivosWEB.sql) crea o actualiza únicamente esa variante, compatible con SQL Server 2008. Antes de instalarlo, comparar con la base de destino; no se ha ejecutado. La consulta conserva la regla del escritorio: movimientos con `NotaId = 0`, salidas y entradas con `Vista = ''`, dentro del rango inclusivo, asociados a una caja. El procedimiento original `uspListarArchivos` no se modifica.
+
+**Ver** abre el comprobante web existente. Para rutas históricas `\\servidor\ArchivoSistema\ImagenesPagos\archivo`, configurar en la API `LegacyPaymentImages:RootPath` (variable de entorno `LegacyPaymentImages__RootPath`) con la carpeta de imágenes de pagos accesible desde el servidor, por ejemplo `\\servidor\ArchivoSistema\ImagenesPagos`; la cuenta del servicio necesita permiso de lectura. La API busca por ID y sirve solo archivos de imagen directamente dentro de esa carpeta; `file.png` representa ausencia de comprobante. Si la carpeta no está configurada, la imagen no existe o no se puede cargar, no se abre el diálogo y se muestra un único aviso informativo breve; al repetir la acción no se acumulan notificaciones ni se bloquea el listado. No se requiere configurar esa carpeta para imágenes ya servidas por la web.
+
+La instalación del procedimiento, la configuración de la carpeta de imágenes históricas y la prueba con datos reales siguen pendientes. La consulta no modifica movimientos.
+
+El listado integra las pestañas, búsqueda y fechas en la barra de la tabla compartida, y presenta cantidad e importe con el resumen de totales del sistema. El título figura en el encabezado general.

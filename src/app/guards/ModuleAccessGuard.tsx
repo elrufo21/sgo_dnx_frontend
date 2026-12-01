@@ -20,6 +20,7 @@ const routePermissions: [string, string][] = [
   ["/send_note", "VENTAS.NOTA_PEDIDO"],
   ["/products", "MANTENIMIENTO.PRODUCTOS"],
   ["/cash-final-report", "CAJA.INFORME_FINAL"],
+  ["/cash-general-movements", "CAJA.VER"],
   ["/petty-cash-movements", "CAJA.CHICA"],
   ["/depositos-centro", "CAJA.VER"],
   ["/cash_flow_control/create", "CAJA.APERTURA"],

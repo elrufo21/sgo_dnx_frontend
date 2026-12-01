@@ -1,3 +1,4 @@
+import UncapturedSalesReportPage from "./pages/UncapturedSalesReportPage";
 import { Navigate } from "react-router";
 import ProductSalesReportPage from "./pages/ProductSalesReportPage";
 import SalesReportPage from "./pages/SalesReportPage";
@@ -6,6 +7,7 @@ import PvsReportPage from "./pages/PvsReportPage";
 import SalesVsPurchasesPage from "./pages/SalesVsPurchasesPage";
 
 export default [
+  { path: "reports/uncaptured-sales", element: <UncapturedSalesReportPage />, handle: { breadcrumb: [{ label: "Reportes" }, { label: "Ventas que no se capturaron" }] } },
   {
     path: "reports",
     element: <Navigate to="/reports/sales" replace />,

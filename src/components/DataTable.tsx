@@ -21,12 +21,7 @@ import {
   type RefObject,
 } from "react";
 import { useLocation } from "react-router";
-import {
-  ChevronFirst,
-  ChevronLast,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { TablePagination } from "@/components/common/TablePagination";
 import SearchInput from "@/components/inputs/SearchInput";
 import { useDialogStore } from "@/app/store/dialog.store";
 
@@ -229,7 +224,9 @@ export default function DataTable<T extends RowData>({
             `${SEARCH_STORAGE_PREFIX}sales/order_notes`,
           );
         }
-      } catch {}
+      } catch {
+        // El almacenamiento de sesión puede estar deshabilitado.
+      }
       return "";
     }
     if (globalFilterValue !== undefined) return String(globalFilterValue ?? "");
@@ -260,7 +257,9 @@ export default function DataTable<T extends RowData>({
             `${SEARCH_STORAGE_PREFIX}sales/order_notes`,
           );
         }
-      } catch {}
+      } catch {
+        // El almacenamiento de sesión puede estar deshabilitado.
+      }
       return;
     }
     if (isGlobalFilterControlled) return;
@@ -506,24 +505,6 @@ export default function DataTable<T extends RowData>({
     table.setPageIndex(nextPageIndex);
   };
 
-  const previousPage = () => {
-    if (isRemotePagination) {
-      onPaginationChange(Math.max(currentPage - 1, 1), pageSize);
-      return;
-    }
-    table.previousPage();
-  };
-
-  const nextPage = () => {
-    if (isRemotePagination) {
-      onPaginationChange(Math.min(currentPage + 1, totalPages), pageSize);
-      return;
-    }
-    table.nextPage();
-  };
-
-  const canPreviousPage = currentPage > 1;
-  const canNextPage = currentPage < totalPages;
   const effectiveTableMaxHeight = fillAvailableHeight
     ? undefined
     : footerContent
@@ -816,68 +797,17 @@ export default function DataTable<T extends RowData>({
       </div>
 
       <footer className="shrink-0 border-t border-slate-200 px-4 py-3 text-sm text-slate-600 sm:px-5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <span>Filas por página:</span>
-            <select
-              className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm outline-none transition focus:border-[#B23636] focus:ring-2 focus:ring-[#B23636]/20"
-              value={pageSize}
-              onChange={(e) => setTablePageSize(Number(e.target.value))}
-            >
-              {normalizedPageSizeOptions.map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
-            <span className="text-slate-500">
-              {start.toLocaleString("en-US")}-{end.toLocaleString("en-US")} de {totalCount.toLocaleString("en-US")}
-            </span>
-          </div>
-
-          <div className="flex w-full flex-wrap items-center justify-center gap-2 lg:w-auto lg:justify-end">
-            <span className="min-w-[7.5rem] text-center text-slate-700">
-              Página {currentPage} de {totalPages}
-            </span>
-
-            <button
-              type="button"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
-              onClick={() => setTablePageIndex(0)}
-              disabled={!canPreviousPage}
-              aria-label="Primera página"
-            >
-              <ChevronFirst className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
-              onClick={previousPage}
-              disabled={!canPreviousPage}
-              aria-label="Página anterior"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
-              onClick={nextPage}
-              disabled={!canNextPage}
-              aria-label="Siguiente página"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
-              onClick={() => setTablePageIndex(Math.max(totalPages - 1, 0))}
-              disabled={!canNextPage}
-              aria-label="Última página"
-            >
-              <ChevronLast className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
+        <TablePagination
+          page={currentPage}
+          pages={totalPages}
+          pageSize={pageSize}
+          pageSizeOptions={normalizedPageSizeOptions}
+          start={start}
+          end={end}
+          total={totalCount}
+          onPageChange={(page) => setTablePageIndex(page - 1)}
+          onPageSizeChange={setTablePageSize}
+        />
 
         {footerContent ? (
           <div className="mt-3 border-t border-slate-200 pt-3">

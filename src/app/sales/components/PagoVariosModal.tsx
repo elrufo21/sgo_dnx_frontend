@@ -1,11 +1,17 @@
 import { ArrowLeft, Eye, Plus, Trash2, X } from "lucide-react";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { esES } from "@mui/x-date-pickers/locales";
+import dayjs from "dayjs";
+import "dayjs/locale/es";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { HookForm } from "@/components/forms/HookForm";
+import { TablePagination } from "@/components/common/TablePagination";
 import { HookFormInput } from "@/components/forms/HookFormInput";
 import { buildApiUrl } from "@/shared/config/api";
 import { apiRequest } from "@/shared/helpers/apiRequest";
-import { getLocalDateISO } from "@/shared/helpers/localDate";
 import { getAutomaticPaymentBank } from "@/shared/helpers/paymentBank";
 import { formatDateTime } from "@/shared/helpers/formatDate";
 import { toast } from "@/shared/ui/toast";
@@ -245,14 +251,22 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
   const [pagoVariosDetailItems, setPagoVariosDetailItems] = useState<
     PagoVariosDetailItem[]
   >([]);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyPageSize, setHistoryPageSize] = useState(10);
+  const historyPages = Math.max(1, Math.ceil(pagoVariosHistory.length / historyPageSize));
+  const currentHistoryPage = Math.min(historyPage, historyPages);
+  const historyStart = pagoVariosHistory.length ? (currentHistoryPage - 1) * historyPageSize + 1 : 0;
+  const historyEnd = Math.min(currentHistoryPage * historyPageSize, pagoVariosHistory.length);
   const [isPagoVariosDetailLoading, setIsPagoVariosDetailLoading] =
     useState(false);
   const [pagoVariosHistoryStart, setPagoVariosHistoryStart] = useState(() =>
-    getLocalDateISO(),
+    dayjs().startOf("month").format("YYYY-MM-DD"),
   );
   const [pagoVariosHistoryEnd, setPagoVariosHistoryEnd] = useState(() =>
-    getLocalDateISO(),
+    dayjs().endOf("month").format("YYYY-MM-DD"),
   );
+  const historyRequestRef = useRef(0);
+  const historyLoadedRef = useRef(false);
   const [isPagoVariosSaving, setIsPagoVariosSaving] = useState(false);
   const [pagoVariosFormaPago, setPagoVariosFormaPago] =
     useState("(SELECCIONE)");
@@ -314,7 +328,16 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
   }, [session.userId, session.username]);
 
   useEffect(() => {
+    historyRequestRef.current += 1;
     if (open) {
+      const now = dayjs();
+      setPagoVariosHistoryStart(now.startOf("month").format("YYYY-MM-DD"));
+      setPagoVariosHistoryEnd(now.endOf("month").format("YYYY-MM-DD"));
+      setPagoVariosHistory([]);
+      setHistoryPage(1);
+      setHistoryPageSize(10);
+      historyLoadedRef.current = false;
+      setIsPagoVariosHistoryLoading(false);
       setPagoVariosTab("PENDIENTES");
       setPagoVariosDetail(null);
       setPagoVariosDetailItems([]);
@@ -322,32 +345,38 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
     }
   }, [open, fetchPagoVarios]);
 
-  const fetchPagoVariosHistory = useCallback(async () => {
-    if (!pagoVariosHistoryStart || !pagoVariosHistoryEnd) return;
-    if (pagoVariosHistoryStart > pagoVariosHistoryEnd) {
+  const fetchPagoVariosHistory = useCallback(async (end = pagoVariosHistoryEnd) => {
+    if (!pagoVariosHistoryStart || !end) return;
+    if (pagoVariosHistoryStart > end) {
       toast.error("Selecciona un rango de fechas válido.");
       return;
     }
 
+    const requestId = ++historyRequestRef.current;
     setIsPagoVariosHistoryLoading(true);
     try {
       const query = new URLSearchParams({
         fechaInicio: pagoVariosHistoryStart,
-        fechaFin: pagoVariosHistoryEnd,
+        fechaFin: end,
       });
       const response = (await apiRequest<PagoVariosHistoryResponse>({
         url: buildApiUrl(`/Nota/pago-varios/historial?${query.toString()}`),
         method: "GET",
         fallback: { ok: false, items: [] },
       })) as PagoVariosHistoryResponse;
-      setPagoVariosHistory(
-        Array.isArray(response?.items) ? response.items : [],
-      );
+      if (requestId === historyRequestRef.current) {
+        setPagoVariosHistory(
+          Array.isArray(response?.items) ? response.items : [],
+        );
+        setHistoryPage(1);
+      }
     } catch (error) {
-      console.error("No se pudo cargar el historial de Pago Varios", error);
-      toast.error("No se pudo cargar el historial de Pago Varios.");
+      if (requestId === historyRequestRef.current) {
+        console.error("No se pudo cargar el historial de Pago Varios", error);
+        toast.error("No se pudo cargar el historial de Pago Varios.");
+      }
     } finally {
-      setIsPagoVariosHistoryLoading(false);
+      if (requestId === historyRequestRef.current) setIsPagoVariosHistoryLoading(false);
     }
   }, [pagoVariosHistoryEnd, pagoVariosHistoryStart]);
 
@@ -356,7 +385,10 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
       setPagoVariosTab(tab);
       setPagoVariosDetail(null);
       setPagoVariosDetailItems([]);
-      if (tab === "REALIZADOS") void fetchPagoVariosHistory();
+      if (tab === "REALIZADOS" && !historyLoadedRef.current) {
+        historyLoadedRef.current = true;
+        void fetchPagoVariosHistory();
+      }
     },
     [fetchPagoVariosHistory],
   );
@@ -933,28 +965,35 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
                 ) : (
                   <>
                     <div className="flex flex-wrap items-end gap-2 border-b border-slate-100 px-5 py-3">
-                      <label className="flex flex-col gap-1 text-xs text-slate-600">
-                        Fecha inicio
-                        <input
-                          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
-                          type="date"
-                          value={pagoVariosHistoryStart}
-                          onChange={(event) =>
-                            setPagoVariosHistoryStart(event.target.value)
-                          }
-                        />
-                      </label>
-                      <label className="flex flex-col gap-1 text-xs text-slate-600">
-                        Fecha fin
-                        <input
-                          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
-                          type="date"
-                          value={pagoVariosHistoryEnd}
-                          onChange={(event) =>
-                            setPagoVariosHistoryEnd(event.target.value)
-                          }
-                        />
-                      </label>
+                      <LocalizationProvider
+                        dateAdapter={AdapterDayjs}
+                        adapterLocale="es"
+                        localeText={esES.components.MuiLocalizationProvider.defaultProps.localeText}
+                      >
+                        <label className="flex flex-col gap-1 text-xs text-slate-600">
+                          Fecha inicio
+                          <DatePicker
+                            format="DD/MM/YYYY"
+                            value={pagoVariosHistoryStart ? dayjs(pagoVariosHistoryStart) : null}
+                            onChange={(value) => setPagoVariosHistoryStart(value?.isValid() ? value.format("YYYY-MM-DD") : "")}
+                            slotProps={{ textField: { size: "small", sx: { width: 160, "& .MuiOutlinedInput-root": { height: 40, borderRadius: "0.5rem" } } } }}
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1 text-xs text-slate-600">
+                          Fecha fin
+                          <DatePicker
+                            format="DD/MM/YYYY"
+                            value={pagoVariosHistoryEnd ? dayjs(pagoVariosHistoryEnd) : null}
+                            onChange={(value) => setPagoVariosHistoryEnd(value?.isValid() ? value.format("YYYY-MM-DD") : "")}
+                            onAccept={(value) => {
+                              const end = value?.isValid() ? value.format("YYYY-MM-DD") : "";
+                              setPagoVariosHistoryEnd(end);
+                              if (end) void fetchPagoVariosHistory(end);
+                            }}
+                            slotProps={{ textField: { size: "small", sx: { width: 160, "& .MuiOutlinedInput-root": { height: 40, borderRadius: "0.5rem" } } } }}
+                          />
+                        </label>
+                      </LocalizationProvider>
                       <button
                         type="button"
                         onClick={() => void fetchPagoVariosHistory()}
@@ -1019,7 +1058,7 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
                             </td>
                           </tr>
                         ) : (
-                          pagoVariosHistory.map((item) => (
+                          pagoVariosHistory.slice(historyStart - 1, historyEnd).map((item) => (
                             <tr
                               key={item.pagoId}
                               className="border-b border-slate-50 last:border-0 hover:bg-slate-50/60"
@@ -1275,6 +1314,21 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
             </aside>
           ) : null}
         </div>
+        {pagoVariosTab === "REALIZADOS" && (
+          <footer className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 sm:px-5">
+            <TablePagination
+              page={currentHistoryPage}
+              pages={historyPages}
+              pageSize={historyPageSize}
+              pageSizeOptions={[10, 20, 50, 100]}
+              start={historyStart}
+              end={historyEnd}
+              total={pagoVariosHistory.length}
+              onPageChange={setHistoryPage}
+              onPageSizeChange={(size) => { setHistoryPageSize(size); setHistoryPage(1); }}
+            />
+          </footer>
+        )}
       </section>
     </div>
   ) : null;

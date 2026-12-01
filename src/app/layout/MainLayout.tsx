@@ -116,6 +116,7 @@ export default function MainLayout() {
     const inCash = [
       "/cash_flow_control",
       "/cash-final-report",
+      "/cash-general-movements",
       "/petty-cash-movements",
       "/sales/obs_capture",
       "/depositos-centro",
@@ -662,6 +663,11 @@ export default function MainLayout() {
             ]
           : []),
         {
+          label: "Ingresos y salidas generales",
+          to: "/cash-general-movements",
+          icon: <ReceiptText size={18} />,
+        },
+        {
           label: "Caja Chica",
           to: "/petty-cash-movements",
           icon: <WalletCards size={18} />,
@@ -690,6 +696,11 @@ export default function MainLayout() {
           label: "Reporte de ventas",
           to: "/reports/sales",
           icon: <BarChart3 size={18} />,
+        },
+        {
+          label: "Ventas que no se capturaron",
+          to: "/reports/uncaptured-sales",
+          icon: <TableProperties size={18} />,
         },
         {
           label: "Reporte de productos",
@@ -805,6 +816,7 @@ export default function MainLayout() {
       "/sales/order_notes": "VENTAS.LISTA",
       "/reports": "VENTAS.VER",
       "/reports/sales": "VENTAS.VER",
+      "/reports/uncaptured-sales": "VENTAS.VER",
       "/reports/products": "VENTAS.VER",
       "/reports/sales-vs-purchases": "VENTAS.VER",
       "/reports/attendance": "VENTAS.VER",
@@ -812,6 +824,7 @@ export default function MainLayout() {
       "/sales/obs_capture": "VENTAS.OBS",
       "/cash_flow_control": "CAJA.CONTROL",
       "/cash-final-report": "CAJA.INFORME_FINAL",
+      "/cash-general-movements": "CAJA.VER",
       "/warehouse": "MANTENIMIENTO.PRODUCTOS",
       "/logistica/guia-salida": "MANTENIMIENTO.PRODUCTOS",
       "/logistica/guia-ingreso": "MANTENIMIENTO.PRODUCTOS",

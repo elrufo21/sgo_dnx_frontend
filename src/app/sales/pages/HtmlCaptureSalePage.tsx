@@ -1,3 +1,4 @@
+import { areInvoicePointsCancelled } from "@/app/sales/helpers/invoicePoints";
 import { downloadBrowserFile } from "@/shared/helpers/downloadBrowserFile";
 import { pdf } from "@react-pdf/renderer";
 import {
@@ -1944,6 +1945,14 @@ export default function HtmlCaptureSalePage() {
     session.username,
   ]);
 
+  const invoicePointsCancelled = areInvoicePointsCancelled(
+    isExistingRoute,
+    form.docTypeCode,
+    viewSunatStatus?.notaEstado,
+    viewSunatStatus?.docuEstado,
+    viewSunatStatus?.estadoSunat,
+  );
+
   const totals = useMemo(() => {
     const subtotal = rows.reduce(
       (sum, row) =>
@@ -3093,16 +3102,16 @@ export default function HtmlCaptureSalePage() {
           const resultText = safeTrim(response?.resultado).toLowerCase();
           if (
             !result ||
-            response?.ok === false ||
+            response?.ok !== true ||
             resultText === "false" ||
             resultText === "0"
           ) {
             throw new Error(
               safeTrim(
-                response?.mensaje ??
-                  response?.message ??
-                  errorData?.mensaje ??
-                  errorData?.message,
+                errorData?.mensaje ??
+                  errorData?.message ??
+                  response?.mensaje ??
+                  response?.message,
               ) || `No se pudo anular la ${documentLabel}.`,
             );
           }
@@ -3112,6 +3121,7 @@ export default function HtmlCaptureSalePage() {
                   ...current,
                   estadoSunat: form.docTypeCode === "03" ? "BAJA" : "ANULADO",
                   docuEstado: "ANULADO",
+                  notaEstado: "ANULADO",
                 }
               : current,
           );
@@ -3545,8 +3555,9 @@ export default function HtmlCaptureSalePage() {
           PVS venta
         </p>
         <p className="text-right text-base font-semibold tabular-nums text-slate-800">
-          {money(totals.pv)}
+          {money(invoicePointsCancelled ? 0 : totals.pv)}
         </p>
+        {invoicePointsCancelled && <p className="text-xs text-slate-500">Puntos anulados</p>}
       </div>
       <div className="rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2">
         <p className="text-[10px] font-semibold uppercase text-blue-600">
@@ -4016,10 +4027,10 @@ export default function HtmlCaptureSalePage() {
                         </td>
 
                         <td className="px-4 py-2 text-right font-medium text-slate-700">
-                          {money(row.pv * safeRowNumber(row.quantity))}
+                          {money(invoicePointsCancelled ? 0 : row.pv * safeRowNumber(row.quantity))}
                         </td>
                         <td className="px-4 py-2 text-right text-slate-500">
-                          {money(row.sv * safeRowNumber(row.quantity))}
+                          {money(invoicePointsCancelled ? 0 : row.sv * safeRowNumber(row.quantity))}
                         </td>
                         <td className="px-4 py-2 text-right font-semibold text-slate-800">
                           {money(

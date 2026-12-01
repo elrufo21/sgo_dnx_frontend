@@ -23,8 +23,8 @@ export default function AccountingDashboard() {
         route: "/accounting/credit-notes",
       },
       {
-        title: "Envio de facturas",
-        desc: "Lista facturas emitidas y abre el comprobante para reenviar al OSE.",
+        title: "Envío de facturas pendientes",
+        desc: "Consulta los pendientes y abre cada comprobante para enviarlo al OSE.",
         icon: <Send className="h-10 w-10 text-blue-600" />,
         route: "/accounting/invoice-dispatch",
       },

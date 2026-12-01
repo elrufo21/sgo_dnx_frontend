@@ -1,3 +1,4 @@
+import GeneralCashMovementsPage from "./pages/GeneralCashMovementsPage";
 import CashFlowCreate from "./pages/cashFlowCreate";
 import CashFlowList from "./pages/cashFlowList";
 import PettyCashMovementPage from "./pages/PettyCashMovementPage";
@@ -5,6 +6,11 @@ import CashFinalReportPage from "./pages/CashFinalReportPage";
 import DepositosCentroPage from "./pages/DepositosCentroPage";
 
 export default [
+  {
+    path: "cash-general-movements",
+    element: <GeneralCashMovementsPage />,
+    handle: { breadcrumb: [{ label: "Ingresos y salidas generales" }] },
+  },
   {
     path: "cash_flow_control",
     element: <CashFlowList />,
