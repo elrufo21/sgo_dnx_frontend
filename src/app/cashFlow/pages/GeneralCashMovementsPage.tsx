@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import type { ColumnDef } from "@tanstack/react-table";
 import dayjs from "dayjs";
 import "dayjs/locale/es";
@@ -10,7 +10,6 @@ import { esES } from "@mui/x-date-pickers/locales";
 import { Search } from "lucide-react";
 import DataTable from "@/components/DataTable";
 import { TotalsSummary } from "@/components/common/TotalsSummary";
-import { HookFormSelect } from "@/components/forms/HookFormSelect";
 import { buildApiUrl } from "@/shared/config/api";
 import { apiRequest } from "@/shared/helpers/apiRequest";
 import { resolveMediaUrl } from "@/shared/helpers/resolveMediaUrl";
@@ -26,7 +25,7 @@ type Movement = {
   rutaImagen: string;
   imagenEscritorio: boolean;
 };
-type Filters = { criterio: string; texto: string; desde: string; hasta: string };
+type Filters = { texto: string; desde: string; hasta: string };
 type MovementType = "Salidas" | "Ingresos";
 
 export default function GeneralCashMovementsPage() {
@@ -38,14 +37,12 @@ export default function GeneralCashMovementsPage() {
   const openDialog = useDialogStore((state) => state.openDialog);
   const form = useForm<Filters>({
     defaultValues: {
-      criterio: "encargado",
       texto: "",
       desde: dayjs().startOf("month").format("YYYY-MM-DD"),
       hasta: dayjs().endOf("month").format("YYYY-MM-DD"),
     },
   });
 
-  const criterio = useWatch({ control: form.control, name: "criterio" });
   const texto = useWatch({ control: form.control, name: "texto" });
   const desde = useWatch({ control: form.control, name: "desde" });
   const hasta = useWatch({ control: form.control, name: "hasta" });
@@ -132,8 +129,8 @@ export default function GeneralCashMovementsPage() {
   const visibleRows = useMemo(() => {
     const query = texto.trim().toLocaleLowerCase();
     return rows.filter((row) => row.movimiento.toUpperCase() === (movementType === "Salidas" ? "SALIDA" : "INGRESO") &&
-      (!query || row[criterio === "descripcion" ? "descripcion" : "encargado"].toLocaleLowerCase().includes(query)));
-  }, [rows, movementType, criterio, texto]);
+      (!query || row.descripcion.toLocaleLowerCase().includes(query)));
+  }, [rows, movementType, texto]);
   const total = useMemo(() => visibleRows.reduce((sum, row) => sum + row.importe, 0), [visibleRows]);
   const columns = useMemo<ColumnDef<Movement, unknown>[]>(() => [
     { accessorKey: "descripcion", header: "Descripción" },
@@ -143,10 +140,18 @@ export default function GeneralCashMovementsPage() {
   ], [viewImage]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 p-3 sm:p-4">
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
 
-      <FormProvider {...form}>
+      <div className="flex gap-1 border-b border-slate-200" role="tablist" aria-label="Tipo de movimiento">
+        {(["Salidas", "Ingresos"] as const).map((type) => (
+          <button key={type} type="button" role="tab" aria-selected={movementType === type}
+            onClick={() => setMovementType(type)}
+            className={`border-b-2 px-4 py-2 text-sm font-semibold ${movementType === type ? "border-[#B23636] text-[#96312a]" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
+            {type}
+          </button>
+        ))}
+      </div>
       <DataTable<Movement>
         columns={columns}
         data={visibleRows}
@@ -154,27 +159,9 @@ export default function GeneralCashMovementsPage() {
         toolbarLayout="filters-inline"
         globalFilterValue={texto}
         onGlobalFilterValueChange={(value) => form.setValue("texto", value)}
-        searchPlaceholder={criterio === "encargado" ? "Buscar encargado..." : "Buscar descripción..."}
+        searchPlaceholder="Buscar descripción..."
         manualFiltering
         persistPageSize={false}
-        toolbarLeading={
-          <div className="flex items-center gap-2">
-            <div className="flex gap-1" role="tablist" aria-label="Tipo de movimiento">
-              {(["Salidas", "Ingresos"] as const).map((type) => (
-                <button key={type} type="button" role="tab" aria-selected={movementType === type}
-                  onClick={() => setMovementType(type)}
-                  className={`h-11 rounded-xl px-3 text-sm font-semibold transition ${movementType === type ? "bg-slate-800 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"}`}>
-                  {type}
-                </button>
-              ))}
-            </div>
-            <div className="w-40">
-              <HookFormSelect<Filters> name="criterio" label="Filtrar por"
-                options={[{ value: "encargado", label: "Encargado" }, { value: "descripcion", label: "Descripción" }]}
-                onChange={() => form.setValue("texto", "")} />
-            </div>
-          </div>
-        }
         renderFilters={
           <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="es" localeText={esES.components.MuiLocalizationProvider.defaultProps.localeText}>
             <div data-table-date-filter className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2">
@@ -197,11 +184,9 @@ export default function GeneralCashMovementsPage() {
         }
         emptyMessage={error || `No hay ${movementType.toLowerCase()} en el rango seleccionado.`}
         footerContent={<TotalsSummary items={[
-          { label: "Ítems", value: error ? "—" : visibleRows.length },
           { label: "Total S/", value: error ? "—" : total.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
         ]} />}
       />
-      </FormProvider>
     </div>
   );
 }

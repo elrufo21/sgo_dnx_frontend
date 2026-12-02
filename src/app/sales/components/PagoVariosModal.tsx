@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { HookForm } from "@/components/forms/HookForm";
 import { TablePagination } from "@/components/common/TablePagination";
+import SearchInput from "@/components/inputs/SearchInput";
 import { HookFormInput } from "@/components/forms/HookFormInput";
 import { buildApiUrl } from "@/shared/config/api";
 import { apiRequest } from "@/shared/helpers/apiRequest";
@@ -253,10 +254,20 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
   >([]);
   const [historyPage, setHistoryPage] = useState(1);
   const [historyPageSize, setHistoryPageSize] = useState(10);
-  const historyPages = Math.max(1, Math.ceil(pagoVariosHistory.length / historyPageSize));
+  const [historySearch, setHistorySearch] = useState("");
+  const filteredHistory = useMemo(() => {
+    const search = historySearch.trim().toLocaleLowerCase();
+    if (!search) return pagoVariosHistory;
+    return pagoVariosHistory.filter((item) =>
+      [formatDateTime(item.fechaEmision), item.descripcion, item.formaPago, item.entidad,
+        item.nroOperacion, item.usuario, money(item.efectivo), money(item.deposito), money(item.total)]
+        .some((value) => safeTrim(value).toLocaleLowerCase().includes(search)),
+    );
+  }, [historySearch, pagoVariosHistory]);
+  const historyPages = Math.max(1, Math.ceil(filteredHistory.length / historyPageSize));
   const currentHistoryPage = Math.min(historyPage, historyPages);
-  const historyStart = pagoVariosHistory.length ? (currentHistoryPage - 1) * historyPageSize + 1 : 0;
-  const historyEnd = Math.min(currentHistoryPage * historyPageSize, pagoVariosHistory.length);
+  const historyStart = filteredHistory.length ? (currentHistoryPage - 1) * historyPageSize + 1 : 0;
+  const historyEnd = Math.min(currentHistoryPage * historyPageSize, filteredHistory.length);
   const [isPagoVariosDetailLoading, setIsPagoVariosDetailLoading] =
     useState(false);
   const [pagoVariosHistoryStart, setPagoVariosHistoryStart] = useState(() =>
@@ -1002,8 +1013,17 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
                       >
                         Buscar
                       </button>
+                      <div className="w-full sm:w-72">
+                        <SearchInput
+                          aria-label="Buscar pagos realizados"
+                          placeholder="Buscar pagos realizados..."
+                          value={historySearch}
+                          onChange={(event) => { setHistorySearch(event.target.value); setHistoryPage(1); }}
+                          onClear={() => { setHistorySearch(""); setHistoryPage(1); }}
+                        />
+                      </div>
                       <span className="ml-auto text-xs font-medium text-slate-400">
-                        {integer(pagoVariosHistory.length)} pagos realizados
+                        {integer(filteredHistory.length)} pagos realizados
                       </span>
                     </div>
                     <table className="w-full min-w-[1120px] border-collapse text-sm">
@@ -1048,17 +1068,17 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
                               Cargando historial...
                             </td>
                           </tr>
-                        ) : pagoVariosHistory.length === 0 ? (
+                        ) : filteredHistory.length === 0 ? (
                           <tr>
                             <td
                               colSpan={9}
                               className="px-5 py-12 text-center text-slate-400"
                             >
-                              No hay pagos realizados en el periodo.
+                              {historySearch.trim() ? "No se encontraron pagos para la búsqueda." : "No hay pagos realizados en el periodo."}
                             </td>
                           </tr>
                         ) : (
-                          pagoVariosHistory.slice(historyStart - 1, historyEnd).map((item) => (
+                          filteredHistory.slice(historyStart - 1, historyEnd).map((item) => (
                             <tr
                               key={item.pagoId}
                               className="border-b border-slate-50 last:border-0 hover:bg-slate-50/60"
@@ -1323,7 +1343,7 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
               pageSizeOptions={[10, 20, 50, 100]}
               start={historyStart}
               end={historyEnd}
-              total={pagoVariosHistory.length}
+              total={filteredHistory.length}
               onPageChange={setHistoryPage}
               onPageSizeChange={(size) => { setHistoryPageSize(size); setHistoryPage(1); }}
             />

@@ -25,7 +25,7 @@ type Report = { items: Row[]; conceptos: string[] };
 type Filters = { concepto: string; cliente: string; desde: string; hasta: string };
 type Query = Pick<Filters, "concepto" | "desde" | "hasta">;
 const money = (n: number) => Number(n).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const initialQuery = (): Query => ({ concepto: "VENTA LIBRE", desde: dayjs().startOf("month").format("YYYY-MM-DD"), hasta: dayjs().endOf("month").format("YYYY-MM-DD") });
+const initialQuery = (): Query => ({ concepto: "PUNTOS A ICA", desde: dayjs().startOf("month").format("YYYY-MM-DD"), hasta: dayjs().endOf("month").format("YYYY-MM-DD") });
 const columns: ColumnDef<Row, unknown>[] = [
   { accessorKey: "emision", header: "Emisión", cell: ({ row }) => formatDate(row.original.emision) },
   { accessorKey: "documento", header: "Documento" },
@@ -52,8 +52,10 @@ export default function UncapturedSalesReportPage() {
   const hasta = useWatch({ control: form.control, name: "hasta" });
   const report = useQuery({ queryKey: ["obs-concept-report", applied], queryFn: () => fetchReport(applied), refetchOnWindowFocus: false });
   const options = useMemo(() => {
-    const fixed = ["VENTA LIBRE", "POR PASAR", "POR PASAR AL OBS", "FACTURA MANUAL", "LIQUIDACON DE PAGO"];
-    return [...new Set([...fixed, applied.concepto, ...(report.data?.conceptos ?? [])])].map((value) => ({ value, label: value === "POR PASAR" ? "POR PASAR (REGISTRO)" : value }));
+    const fixed = ["VENTA LIBRE", "POR PASAR AL OBS", "FACTURA MANUAL", "PUNTOS A ICA"];
+    return [...new Set([...fixed, applied.concepto, ...(report.data?.conceptos ?? [])])]
+      .filter((value) => !["POR PASAR", "POR PASAR (REGISTRO)", "LIQUIDACON DE PAGO", "LIQUIDACION DE PAGO"].includes(value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase()))
+      .map((value) => ({ value, label: value }));
   }, [applied.concepto, report.data?.conceptos]);
   const rows = useMemo(() => (report.data?.items ?? []).filter((row) => row.cliente.toLocaleLowerCase().includes(cliente.trim().toLocaleLowerCase())), [report.data, cliente]);
   const total = useMemo(() => rows.reduce((sum, row) => sum + row.total, 0), [rows]);
