@@ -722,6 +722,7 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
         <div className="flex shrink-0 justify-end border-b border-slate-100 px-5 py-4">
           <button
             type="button"
+            aria-label="Cerrar pagos varios"
             className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-50"
             onClick={() => onClose()}
           >
@@ -976,7 +977,7 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
                 ) : (
                   <>
                     <div className="flex flex-wrap items-end gap-2 border-b border-slate-100 px-5 py-3">
-                      <div className="w-full sm:w-72">
+                      <div className="min-w-0 w-full sm:flex-[1_1_20rem] sm:max-w-xl">
                         <SearchInput
                           aria-label="Buscar pagos realizados"
                           placeholder="Buscar pagos realizados..."

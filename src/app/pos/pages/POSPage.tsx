@@ -610,6 +610,7 @@ const POSPage = () => {
                   <button
                     className="p-1 rounded bg-white border hover:bg-slate-50"
                     onClick={() => handleQuantityChange(item, -1)}
+                    aria-label="Reducir cantidad"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
@@ -622,6 +623,7 @@ const POSPage = () => {
                   <button
                     className="p-1 rounded bg-white border hover:bg-slate-50"
                     onClick={() => handleQuantityChange(item, 1)}
+                    aria-label="Aumentar cantidad"
                   >
                     <Plus className="w-4 h-4" />
                   </button>

@@ -7,6 +7,7 @@ import App from "./App.tsx";
 import { Toaster } from "@/shared/ui/toast";
 import { queryClient } from "../shared/queryClient";
 import { AppErrorBoundary } from "./AppErrorBoundary.tsx";
+import { IconButtonTooltips } from "@/components/common/IconButtonTooltips";
 
 if (typeof document !== "undefined") {
   document.documentElement.setAttribute("translate", "no");
@@ -19,6 +20,7 @@ createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queryClient}>
       <AppErrorBoundary>
         <App />
+        <IconButtonTooltips />
         <Toaster position="top-right" richColors />
       </AppErrorBoundary>
     </QueryClientProvider>

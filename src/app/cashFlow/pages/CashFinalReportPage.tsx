@@ -1087,6 +1087,7 @@ export default function CashFinalReportPage() {
                       <button
                         type="button"
                         onClick={addMovement}
+                        aria-label={tab === "income" ? "Agregar ingreso" : "Agregar gasto"}
                         className="rounded bg-slate-700 p-1 text-white"
                       >
                         <Plus size={15} />
@@ -1147,6 +1148,7 @@ export default function CashFinalReportPage() {
                                 <button
                                   type="button"
                                   onClick={() => removeMovement(row.clientId!)}
+                                  aria-label="Eliminar movimiento"
                                   className="text-red-600"
                                 >
                                   <Trash2 size={14} />

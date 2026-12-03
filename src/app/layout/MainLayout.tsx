@@ -658,6 +658,12 @@ export default function MainLayout() {
           icon: <WalletCards size={18} />,
           state: { resetSearchFilter: true },
         },
+        {
+          label: "Extraer Ventas OBS",
+          to: "/sales/obs_capture",
+          icon: <TableProperties size={18} />,
+          state: { resetSearchFilter: true },
+        },
         ...(flagCaja
           ? [
               {
@@ -669,22 +675,15 @@ export default function MainLayout() {
             ]
           : []),
         {
-          label: "Ingresos y salidas generales",
-          to: "/cash-general-movements",
-          icon: <ReceiptText size={18} />,
-        },
-
-        {
-          label: "Extraer Ventas OBS",
-          to: "/sales/obs_capture",
-          icon: <TableProperties size={18} />,
-          state: { resetSearchFilter: true },
-        },
-        {
           label: "Depósitos centros",
           to: "/depositos-centro",
           icon: <Landmark size={18} />,
           state: { resetSearchFilter: true },
+        },
+        {
+          label: "Ingresos y salidas generales",
+          to: "/cash-general-movements",
+          icon: <ReceiptText size={18} />,
         },
       ],
     };

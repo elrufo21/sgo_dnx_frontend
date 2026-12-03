@@ -349,7 +349,6 @@ export default function ServiceInvoiceList() {
                 />
               </label>
 
-              <div className="relative group">
                 <button
                   type="button"
                   onClick={handleSearch}
@@ -358,10 +357,6 @@ export default function ServiceInvoiceList() {
                 >
                   <Search className="h-4 w-4" />
                 </button>
-                <span className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow transition-opacity group-hover:opacity-100">
-                  Buscar
-                </span>
-              </div>
             </div>
           </LocalizationProvider>
         }

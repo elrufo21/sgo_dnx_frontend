@@ -577,6 +577,7 @@ export default function EmployeeFormBase({
                     <button
                       type="button"
                       onClick={removePhoto}
+                      aria-label="Eliminar foto"
                       className="absolute top-2 right-2 bg-red-600 text-white p-2 rounded-full"
                     >
                       <X />

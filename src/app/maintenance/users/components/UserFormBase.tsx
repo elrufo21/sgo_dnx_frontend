@@ -354,6 +354,7 @@ export default function UserFormBase({
                     <button
                       type="button"
                       onClick={() => setShowPass((v) => !v)}
+                      aria-label={showPass ? "Ocultar contraseña" : "Mostrar contraseña"}
                       className="text-gray-500 hover:text-gray-700"
                       tabIndex={-1}
                     >
@@ -381,6 +382,7 @@ export default function UserFormBase({
                     <button
                       type="button"
                       onClick={() => setShowPassConfirm((v) => !v)}
+                      aria-label={showPassConfirm ? "Ocultar confirmación de contraseña" : "Mostrar confirmación de contraseña"}
                       className="text-gray-500 hover:text-gray-700"
                       tabIndex={-1}
                     >

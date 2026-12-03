@@ -1155,21 +1155,31 @@ export default function BoletasSummaryPage() {
                         : "Enviar Resumen"}
                   </button>
                 </div>
-                {sendBoletasStatus === "PENDIENTES" && (
-                  <p className="text-xs text-slate-500">
-                    Las boletas emitidas hoy se habilitan para el resumen desde
-                    mañana.
-                  </p>
-                )}
               </div>
             }
             renderFilters={<div className="w-full"></div>}
             footerContent={
-              <TotalsSummary items={[
-                { label: "SubTotal S/", value: formatCurrency(totals.subTotal), className: "bg-slate-50" },
-                { label: "IGV S/", value: formatCurrency(totals.igv), className: "bg-slate-50" },
-                { label: "Total S/", value: formatCurrency(totals.total), className: "bg-[#B23636]/10", labelClassName: "text-[#B23636]/80", valueClassName: "text-[#B23636]" },
-              ]} />
+              <TotalsSummary
+                items={[
+                  {
+                    label: "SubTotal S/",
+                    value: formatCurrency(totals.subTotal),
+                    className: "bg-slate-50",
+                  },
+                  {
+                    label: "IGV S/",
+                    value: formatCurrency(totals.igv),
+                    className: "bg-slate-50",
+                  },
+                  {
+                    label: "Total S/",
+                    value: formatCurrency(totals.total),
+                    className: "bg-[#B23636]/10",
+                    labelClassName: "text-[#B23636]/80",
+                    valueClassName: "text-[#B23636]",
+                  },
+                ]}
+              />
             }
           />
         )
@@ -1245,12 +1255,28 @@ export default function BoletasSummaryPage() {
             </div>
           }
           footerContent={
-              <TotalsSummary items={[
-                { label: "SubTotal S/", value: formatCurrency(sentTotals.subTotal), className: "bg-slate-50" },
-                { label: "IGV S/", value: formatCurrency(sentTotals.igv), className: "bg-slate-50" },
-                { label: "Total S/", value: formatCurrency(sentTotals.total), className: "bg-[#B23636]/10", labelClassName: "text-[#B23636]/80", valueClassName: "text-[#B23636]" },
-              ]} />
-            }
+            <TotalsSummary
+              items={[
+                {
+                  label: "SubTotal S/",
+                  value: formatCurrency(sentTotals.subTotal),
+                  className: "bg-slate-50",
+                },
+                {
+                  label: "IGV S/",
+                  value: formatCurrency(sentTotals.igv),
+                  className: "bg-slate-50",
+                },
+                {
+                  label: "Total S/",
+                  value: formatCurrency(sentTotals.total),
+                  className: "bg-[#B23636]/10",
+                  labelClassName: "text-[#B23636]/80",
+                  valueClassName: "text-[#B23636]",
+                },
+              ]}
+            />
+          }
         />
       )}
     </div>

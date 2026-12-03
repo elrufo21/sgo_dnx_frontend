@@ -258,9 +258,10 @@ export default function UncapturedSalesReportPage() {
                 ))}
               </View>
             ))}
-            <Text style={{ marginTop: 10 }}>
-              Ítems: {rows.length} Total S/ {money(total)}
-            </Text>
+            <View wrap={false} style={{ marginTop: 10, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <Text>Ítems: {rows.length}</Text>
+              <Text style={{ fontSize: 13, fontWeight: "bold", textAlign: "right" }}>Total S/ {money(total)}</Text>
+            </View>
           </Page>
         </Document>,
       ).toBlob();

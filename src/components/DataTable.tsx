@@ -545,7 +545,7 @@ export default function DataTable<T extends RowData>({
               <div className="shrink-0 [&>div]:!w-auto">{toolbarLeading}</div>
             ) : null}
             {searchControl ? (
-              <div className="min-w-[12rem] flex-1 [&>div]:!w-full">
+              <div className="min-w-[12rem] flex-1 sm:mr-auto sm:max-w-[50%] [&>div]:!w-full">
                 {searchControl}
               </div>
             ) : null}
@@ -560,7 +560,7 @@ export default function DataTable<T extends RowData>({
           <div className="flex flex-col gap-3">
             {toolbarLeading ? <div className="min-w-0 w-full max-w-full">{toolbarLeading}</div> : null}
             <div className="flex w-full flex-wrap items-center justify-between gap-3">
-              {searchControl}
+              {searchControl ? <div className="min-w-0 w-full sm:w-auto sm:min-w-48 sm:max-w-[50%] sm:flex-1">{searchControl}</div> : null}
               {toolbarAction ? <div className="shrink-0">{toolbarAction}</div> : null}
             </div>
             {renderFilters ? <div>{renderFilters}</div> : null}
@@ -572,7 +572,7 @@ export default function DataTable<T extends RowData>({
                 {toolbarLeading ? (
                   <div className="min-w-0 max-w-full">{toolbarLeading}</div>
                 ) : null}
-                {searchControl}
+                {searchControl ? <div className="min-w-0 w-full sm:w-auto sm:min-w-48 sm:flex-1 desktop:basis-1/2 desktop:grow-0">{searchControl}</div> : null}
                 {toolbarAction ? (
                   <div className="shrink-0">{toolbarAction}</div>
                 ) : null}
