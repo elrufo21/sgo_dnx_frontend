@@ -6,6 +6,7 @@ import { toast } from "@/shared/ui/toast";
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
+import { TotalsSummary } from "@/components/common/TotalsSummary";
 
 type ObsRow = {
   id: number;
@@ -306,22 +307,11 @@ export default function ObsCashierCapturePage() {
           </div>
         }
         footerContent={
-          <div className="flex flex-wrap justify-end gap-2">
-            {[
-              ["Subtotal", totals.subtotal, "text-slate-900"],
-              ["Anulados", totals.annulled, "text-red-600"],
-              ["Total", totals.total, "text-slate-900"],
-            ].map(([label, amount, color]) => (
-              <div key={String(label)} className="w-full max-w-xs rounded-xl border border-slate-200 bg-white px-4 py-3 text-right sm:w-40">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  {label}
-                </p>
-                <p className={`text-xl font-semibold ${color}`}>
-                  {money(Number(amount))}
-                </p>
-              </div>
-            ))}
-          </div>
+          <TotalsSummary items={[
+            { label: "Subtotal", value: money(totals.subtotal) },
+            { label: "Anulados", value: money(totals.annulled), valueClassName: "text-red-600" },
+            { label: "Total", value: money(totals.total) },
+          ]} />
         }
       />
     </div>

@@ -1,5 +1,6 @@
 import { downloadBrowserFile } from "@/shared/helpers/downloadBrowserFile";
 import DataTable from "@/components/DataTable";
+import { TotalsSummary } from "@/components/common/TotalsSummary";
 import { BackArrowButton } from "@/components/common/BackArrowButton";
 import { buildApiUrl } from "@/shared/config/api";
 import { apiRequest } from "@/shared/helpers/apiRequest";
@@ -8,7 +9,7 @@ import { formatDate } from "@/shared/helpers/formatDate";
 import { toast } from "@/shared/ui/toast";
 import { createColumnHelper } from "@tanstack/react-table";
 import { Workbook } from "exceljs";
-import { FileSpreadsheet, RefreshCw, Search } from "lucide-react";
+import { FileSpreadsheet, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 type ActiveTab = "ventas" | "compras";
@@ -95,11 +96,6 @@ const formatMoney = (value: number) =>
   value.toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  });
-
-const formatInteger = (value: number) =>
-  Math.trunc(value).toLocaleString("en-US", {
-    maximumFractionDigits: 0,
   });
 
 const pad2 = (value: number) => String(value).padStart(2, "0");
@@ -501,7 +497,6 @@ const salesFilterFields: Array<{ key: keyof SalesDocument; label: string }> = [
   { key: "total", label: "Total" },
   { key: "usuario", label: "Usuario" },
   { key: "estado", label: "Estado" },
-  { key: "referencia", label: "Documento relacionado" },
 ];
 
 const purchaseFilterFields: Array<{
@@ -1196,6 +1191,7 @@ export default function PdtCompanyPage() {
       }),
       salesColumnHelper.accessor("cliente", {
         header: "Cliente",
+        meta: { thClassName: "min-w-[220px]", tdClassName: "min-w-[220px]" },
         cell: (info) => info.getValue() || "-",
       }),
       salesColumnHelper.accessor("ruc", {
@@ -1249,13 +1245,6 @@ export default function PdtCompanyPage() {
             </span>
           );
         },
-      }),
-      salesColumnHelper.accessor("referencia", {
-        header: "Documento relacionado",
-        meta: { tdClassName: "min-w-[160px]" },
-        cell: (info) => isCreditNoteDocument(info.row.original.documento)
-          ? normalizeText(info.getValue(), "-")
-          : "-",
       }),
     ],
     [],
@@ -1359,15 +1348,6 @@ export default function PdtCompanyPage() {
               Buscar
             </button>
 
-            <button
-              type="button"
-              onClick={() => void loadData(fechaInicio, fechaFin)}
-              disabled={loading}
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-            >
-              <RefreshCw className="h-4 w-4" />
-              Actualizar
-            </button>
           </div>
 
           <div className="grid min-w-0 w-full grid-cols-1 gap-2 sm:grid-cols-3 desktop:grid-cols-1 2xl:w-auto 2xl:grid-cols-3">
@@ -1469,28 +1449,11 @@ export default function PdtCompanyPage() {
             </div>
           }
           footerContent={
-            <div className="flex w-full flex-col gap-2 text-sm font-semibold lg:flex-row lg:items-center lg:justify-between">
-              <div className="text-slate-700">
-                Items: {formatInteger(salesTotals.count)}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-slate-700">BaseImp </span>
-                <span className="inline-flex min-w-[110px] justify-end rounded bg-black px-3 py-1.5 text-lg font-bold text-white sm:min-w-[140px] sm:text-xl">
-                  {formatMoney(salesTotals.baseImp)}
-                </span>
-
-                <span className="text-slate-700">Igv </span>
-                <span className="inline-flex min-w-[110px] justify-end rounded bg-red-600 px-3 py-1.5 text-lg font-bold text-white sm:min-w-[140px] sm:text-xl">
-                  {formatMoney(salesTotals.igv)}
-                </span>
-
-                <span className="text-slate-700">Total </span>
-                <span className="inline-flex min-w-[130px] justify-end rounded bg-black px-3 py-1.5 text-lg font-bold text-white sm:min-w-[170px] sm:text-xl">
-                  {formatMoney(salesTotals.total)}
-                </span>
-              </div>
-            </div>
+            <TotalsSummary items={[
+              { label: "BaseImp", value: formatMoney(salesTotals.baseImp), className: "bg-black", labelClassName: "text-white", valueClassName: "text-white" },
+              { label: "Igv", value: formatMoney(salesTotals.igv), className: "bg-red-600", labelClassName: "text-white", valueClassName: "text-white" },
+              { label: "Total", value: formatMoney(salesTotals.total), className: "bg-black", labelClassName: "text-white", valueClassName: "text-white" },
+            ]} />
           }
         />
       ) : (
@@ -1540,28 +1503,11 @@ export default function PdtCompanyPage() {
             </div>
           }
           footerContent={
-            <div className="flex w-full flex-col gap-2 text-sm font-semibold lg:flex-row lg:items-center lg:justify-between">
-              <div className="text-slate-700">
-                Items: {formatInteger(purchaseTotals.count)}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-slate-700">BaseImp </span>
-                <span className="inline-flex min-w-[110px] justify-end rounded bg-black px-3 py-1.5 text-lg font-bold text-white sm:min-w-[140px] sm:text-xl">
-                  {formatMoney(purchaseTotals.baseImp)}
-                </span>
-
-                <span className="text-slate-700">Igv </span>
-                <span className="inline-flex min-w-[110px] justify-end rounded bg-red-600 px-3 py-1.5 text-lg font-bold text-white sm:min-w-[140px] sm:text-xl">
-                  {formatMoney(purchaseTotals.igv)}
-                </span>
-
-                <span className="text-slate-700">Total </span>
-                <span className="inline-flex min-w-[130px] justify-end rounded bg-black px-3 py-1.5 text-lg font-bold text-white sm:min-w-[170px] sm:text-xl">
-                  {formatMoney(purchaseTotals.total)}
-                </span>
-              </div>
-            </div>
+            <TotalsSummary items={[
+              { label: "BaseImp", value: formatMoney(purchaseTotals.baseImp), className: "bg-black", labelClassName: "text-white", valueClassName: "text-white" },
+              { label: "Igv", value: formatMoney(purchaseTotals.igv), className: "bg-red-600", labelClassName: "text-white", valueClassName: "text-white" },
+              { label: "Total", value: formatMoney(purchaseTotals.total), className: "bg-black", labelClassName: "text-white", valueClassName: "text-white" },
+            ]} />
           }
         />
       )}

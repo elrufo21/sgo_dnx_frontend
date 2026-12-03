@@ -652,6 +652,12 @@ export default function MainLayout() {
           icon: <StoreIcon />,
           state: { resetSearchFilter: true },
         },
+        {
+          label: "Caja Chica",
+          to: "/petty-cash-movements",
+          icon: <WalletCards size={18} />,
+          state: { resetSearchFilter: true },
+        },
         ...(flagCaja
           ? [
               {
@@ -667,12 +673,7 @@ export default function MainLayout() {
           to: "/cash-general-movements",
           icon: <ReceiptText size={18} />,
         },
-        {
-          label: "Caja Chica",
-          to: "/petty-cash-movements",
-          icon: <WalletCards size={18} />,
-          state: { resetSearchFilter: true },
-        },
+
         {
           label: "Extraer Ventas OBS",
           to: "/sales/obs_capture",

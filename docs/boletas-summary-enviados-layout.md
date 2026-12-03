@@ -12,3 +12,7 @@ En la pestaña **Resúmenes enviados** de Contabilidad > Resumen de boletas:
 - El rango de comprobantes se muestra como `BV1-40608 al BV1-40647`, igual que en el escritorio. También se normalizan registros históricos que estén almacenados con ceros a la izquierda o con guiones entre ambos extremos.
 
 El componente reutilizable `DataTable` conserva el control en los demás listados mediante `showSearchClear`, que por defecto permanece activo.
+
+El listado se consulta al abrir la pestaña, al pulsar Buscar o Actualizar y al elegir una fecha final. Cambiar solo la fecha inicial prepara el rango sin consultar.
+
+Los totales de pendientes y enviados usan el resumen compacto compartido, con etiquetas sobre los importes y el total destacado en rojo.

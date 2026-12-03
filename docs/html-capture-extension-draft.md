@@ -6,6 +6,8 @@ Conservar una captura de venta recibida desde la extensión DXN cuando el usuari
 
 ## Funcionamiento
 
+La extensión y la captura manual del HTML leen el importe de `#section-9` como `totalObs` y el borrador lo conserva. Si la compañía tiene `EDITAR_PRODUCTOS_OBS` activo y llegó un total válido, la captura nueva permite agregar, quitar o cambiar cantidades de productos antes de confirmar; el precio sigue siendo el del catálogo y el total calculado debe coincidir al centavo con el total OBS. La interfaz muestra ambos importes. Con el indicador apagado o si no se obtiene un total válido, los productos capturados permanecen bloqueados. La consulta de comprobantes ya emitidos sigue siendo de solo lectura.
+
 Al registrar una boleta o una factura aceptada, si el cliente tiene correo registrado, se muestra un diálogo con la dirección. **Aceptar** envía el comprobante y **Ignorar** cierra el aviso. Las ventas pendientes de Pago Varios esperan su confirmación y los comprobantes rechazados o pendientes de aceptación conservan su flujo actual.
 
 1. Al recibir el mensaje `SGO_DXN_CAPTURE`, la pantalla de captura guarda los datos en `sessionStorage` y continúa aplicándolos al formulario como antes.

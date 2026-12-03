@@ -12,7 +12,7 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { esES } from "@mui/x-date-pickers/locales";
-import { Eraser, Printer } from "lucide-react";
+import { Eraser, Printer, Search } from "lucide-react";
 import DataTable from "@/components/DataTable";
 import {
   attendanceDate,
@@ -260,7 +260,6 @@ export default function AttendanceReportPage() {
                       onChange={(value: Dayjs | null) => {
                         const nextFechaInicio = value?.isValid() ? value.format("YYYY-MM-DD") : "";
                         setFechaInicio(nextFechaInicio);
-                        buscar(nextFechaInicio, fechaFin, personalId, reporteGeneral);
                       }}
                       slotProps={{
                         textField: {
@@ -284,7 +283,10 @@ export default function AttendanceReportPage() {
                       onChange={(value: Dayjs | null) => {
                         const nextFechaFin = value?.isValid() ? value.format("YYYY-MM-DD") : "";
                         setFechaFin(nextFechaFin);
-                        buscar(fechaInicio, nextFechaFin, personalId, reporteGeneral);
+                      }}
+                      onAccept={(value: Dayjs | null) => {
+                        const nextFechaFin = value?.isValid() ? value.format("YYYY-MM-DD") : "";
+                        if (nextFechaFin) buscar(fechaInicio, nextFechaFin, personalId, reporteGeneral);
                       }}
                       slotProps={{
                         textField: {
@@ -302,6 +304,9 @@ export default function AttendanceReportPage() {
                   </label>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => buscar()} className="inline-flex h-11 items-center gap-2 rounded-lg bg-slate-800 px-3 text-sm font-semibold text-white hover:bg-slate-700">
+                    <Search className="h-4 w-4" /> Buscar
+                  </button>
                   <button type="button" onClick={limpiar} className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                     <Eraser className="h-4 w-4" /> Limpiar
                   </button>

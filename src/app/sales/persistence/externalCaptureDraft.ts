@@ -6,6 +6,7 @@ export type ExternalCaptureDraftData = {
   ruc: string;
   date: string;
   discount: number;
+  totalObs?: number | null;
   lines: Array<{ code: string; quantity: number }>;
 };
 
@@ -69,6 +70,7 @@ const normalizeData = (value: unknown): ExternalCaptureDraftData | null => {
     ruc: asText(data.ruc),
     date: asText(data.date),
     discount: Number.isFinite(Number(data.discount)) ? Number(data.discount) : 0,
+    totalObs: typeof data.totalObs === "number" && Number.isFinite(data.totalObs) && data.totalObs > 0 ? data.totalObs : null,
     lines,
   };
 };

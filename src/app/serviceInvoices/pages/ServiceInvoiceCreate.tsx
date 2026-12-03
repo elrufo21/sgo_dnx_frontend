@@ -77,7 +77,7 @@ const createDetailRow = (): ServiceInvoiceDetailInput => ({
   id: Math.random().toString(36).slice(2, 11),
   productId: null,
   cantidad: "1",
-  precioSinImpuesto: "0",
+  precioSinImpuesto: "",
   descripcion: "",
   codigo: "SERV001",
   codigoSunat: "80161701",
@@ -766,7 +766,9 @@ export default function ServiceInvoiceCreate() {
         `Factura electrónica ${viewInvoice.compra.nroComprobante}`,
       );
       const emailCompanyName =
-        invoicePdfCompany.commercialName || invoicePdfCompany.name || "Mi Empresa";
+        invoicePdfCompany.commercialName ||
+        invoicePdfCompany.name ||
+        "Mi Empresa";
       form.append(
         "cuerpo",
         `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;background:#f4f7fb;font-family:Arial,Helvetica,sans-serif;color:#1f2937;"><tr><td align="center"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 6px 24px rgba(15,23,42,.10);"><tr><td style="padding:26px 32px;background:#9f3028;color:#fff;text-align:center;font-size:20px;font-weight:700;">${emailCompanyName}</td></tr><tr><td style="padding:34px 32px;"><div style="font-size:20px;font-weight:700;color:#172033;">Factura electrónica · ${viewInvoice.compra.nroComprobante}</div><div style="width:44px;height:3px;margin:16px 0 22px;background:#9f3028;"></div><p style="font-size:15px;line-height:1.6;">Buen día,</p><p style="font-size:15px;line-height:1.65;">Se adjunta su <strong>Factura electrónica</strong>, aceptada por SUNAT, en formato PDF, XML y CDR.</p><div style="margin-top:24px;padding:14px 16px;background:#eef8f0;border-radius:10px;color:#24713a;font-size:14px;font-weight:700;">✓ Comprobante aceptado por SUNAT</div><p style="margin-top:26px;font-size:15px;line-height:1.6;">Saludos cordiales,<br><strong>${emailCompanyName}</strong></p></td></tr></table></td></tr></table>`,
@@ -777,10 +779,7 @@ export default function ServiceInvoiceCreate() {
       form.append("pdf", pdfFile);
       form.append("rucEmisor", invoicePdfCompany.ruc || "15390049339");
       form.append("nroComprobante", viewInvoice.compra.numero);
-      form.append(
-        "nombreCompania",
-        emailCompanyName,
-      );
+      form.append("nombreCompania", emailCompanyName);
       form.append("tipoComprobante", "Factura electrónica");
 
       if (viewInvoice.compra.xmlUrl)
@@ -921,7 +920,8 @@ export default function ServiceInvoiceCreate() {
         codigo: option.codigo || "SERV001",
         codigoSunat: option.codigoSunat || "80161701",
         descripcion: option.data.nombre.toUpperCase(),
-        precioSinImpuesto: String(money(option.precioConIgv)),
+        precioSinImpuesto:
+          option.precioConIgv === 0 ? "" : String(money(option.precioConIgv)),
       });
     },
     [updateDetail],
@@ -1149,7 +1149,11 @@ export default function ServiceInvoiceCreate() {
     try {
       machineName = await getCreditNoteMachineName();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudo identificar la computadora.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo identificar la computadora.",
+      );
       return;
     }
 
@@ -1161,7 +1165,10 @@ export default function ServiceInvoiceCreate() {
     if (!confirmed) return;
 
     const values = methods.getValues();
-    const payload = { ...buildCreditNotePayload(values), MachineName: machineName };
+    const payload = {
+      ...buildCreditNotePayload(values),
+      MachineName: machineName,
+    };
 
     try {
       const response = await sendCreditNote(payload);
@@ -1203,7 +1210,10 @@ export default function ServiceInvoiceCreate() {
     } catch (error) {
       console.error("No se pudo enviar la nota de crédito", error);
       const data = resolveResponseRecord(resolveResponseRecord(error).response);
-      toast.error(resolveResponseMessage(data.data) || "No se pudo enviar la nota de crédito.");
+      toast.error(
+        resolveResponseMessage(data.data) ||
+          "No se pudo enviar la nota de crédito.",
+      );
     }
   }, [
     applyViewInvoice,
@@ -1310,23 +1320,6 @@ export default function ServiceInvoiceCreate() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <BackArrowButton fallbackTo="/service-invoices" />
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-800">
-              {canEdit ? "Factura de servicio" : "Ver factura de servicio"}
-            </h1>
-            <p className="text-sm text-slate-500">
-              {canEdit
-                ? `Proceso ${processTypeValue} · operacion ${SERVICE_OPERATION_CODE} · servicio`
-                : viewLoading
-                  ? "Cargando factura de servicio"
-                  : isAnnulled
-                    ? "Factura anulada"
-                    : safeText(
-                        viewCompra?.nroComprobante,
-                        "Consulta bloqueada",
-                      )}
-            </p>
-          </div>
         </div>
         <button
           type="button"

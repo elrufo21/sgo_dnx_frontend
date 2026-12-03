@@ -976,43 +976,6 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
                 ) : (
                   <>
                     <div className="flex flex-wrap items-end gap-2 border-b border-slate-100 px-5 py-3">
-                      <LocalizationProvider
-                        dateAdapter={AdapterDayjs}
-                        adapterLocale="es"
-                        localeText={esES.components.MuiLocalizationProvider.defaultProps.localeText}
-                      >
-                        <label className="flex flex-col gap-1 text-xs text-slate-600">
-                          Fecha inicio
-                          <DatePicker
-                            format="DD/MM/YYYY"
-                            value={pagoVariosHistoryStart ? dayjs(pagoVariosHistoryStart) : null}
-                            onChange={(value) => setPagoVariosHistoryStart(value?.isValid() ? value.format("YYYY-MM-DD") : "")}
-                            slotProps={{ textField: { size: "small", sx: { width: 160, "& .MuiOutlinedInput-root": { height: 40, borderRadius: "0.5rem" } } } }}
-                          />
-                        </label>
-                        <label className="flex flex-col gap-1 text-xs text-slate-600">
-                          Fecha fin
-                          <DatePicker
-                            format="DD/MM/YYYY"
-                            value={pagoVariosHistoryEnd ? dayjs(pagoVariosHistoryEnd) : null}
-                            onChange={(value) => setPagoVariosHistoryEnd(value?.isValid() ? value.format("YYYY-MM-DD") : "")}
-                            onAccept={(value) => {
-                              const end = value?.isValid() ? value.format("YYYY-MM-DD") : "";
-                              setPagoVariosHistoryEnd(end);
-                              if (end) void fetchPagoVariosHistory(end);
-                            }}
-                            slotProps={{ textField: { size: "small", sx: { width: 160, "& .MuiOutlinedInput-root": { height: 40, borderRadius: "0.5rem" } } } }}
-                          />
-                        </label>
-                      </LocalizationProvider>
-                      <button
-                        type="button"
-                        onClick={() => void fetchPagoVariosHistory()}
-                        disabled={isPagoVariosHistoryLoading}
-                        className="h-10 rounded-lg bg-slate-800 px-4 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
-                      >
-                        Buscar
-                      </button>
                       <div className="w-full sm:w-72">
                         <SearchInput
                           aria-label="Buscar pagos realizados"
@@ -1022,9 +985,45 @@ export function PagoVariosModal({ open, onClose }: { open: boolean; onClose: () 
                           onClear={() => { setHistorySearch(""); setHistoryPage(1); }}
                         />
                       </div>
-                      <span className="ml-auto text-xs font-medium text-slate-400">
-                        {integer(filteredHistory.length)} pagos realizados
-                      </span>
+                      <div className="ml-auto flex flex-wrap items-end justify-end gap-2">
+                        <LocalizationProvider
+                          dateAdapter={AdapterDayjs}
+                          adapterLocale="es"
+                          localeText={esES.components.MuiLocalizationProvider.defaultProps.localeText}
+                        >
+                          <label className="flex flex-col gap-1 text-xs text-slate-600">
+                            Fecha inicio
+                            <DatePicker
+                              format="DD/MM/YYYY"
+                              value={pagoVariosHistoryStart ? dayjs(pagoVariosHistoryStart) : null}
+                              onChange={(value) => setPagoVariosHistoryStart(value?.isValid() ? value.format("YYYY-MM-DD") : "")}
+                              slotProps={{ textField: { size: "small", sx: { width: 160, "& .MuiOutlinedInput-root": { height: 40, borderRadius: "0.5rem" } } } }}
+                            />
+                          </label>
+                          <label className="flex flex-col gap-1 text-xs text-slate-600">
+                            Fecha fin
+                            <DatePicker
+                              format="DD/MM/YYYY"
+                              value={pagoVariosHistoryEnd ? dayjs(pagoVariosHistoryEnd) : null}
+                              onChange={(value) => setPagoVariosHistoryEnd(value?.isValid() ? value.format("YYYY-MM-DD") : "")}
+                              onAccept={(value) => {
+                                const end = value?.isValid() ? value.format("YYYY-MM-DD") : "";
+                                setPagoVariosHistoryEnd(end);
+                                if (end) void fetchPagoVariosHistory(end);
+                              }}
+                              slotProps={{ textField: { size: "small", sx: { width: 160, "& .MuiOutlinedInput-root": { height: 40, borderRadius: "0.5rem" } } } }}
+                            />
+                          </label>
+                        </LocalizationProvider>
+                        <button
+                          type="button"
+                          onClick={() => void fetchPagoVariosHistory()}
+                          disabled={isPagoVariosHistoryLoading}
+                          className="h-10 rounded-lg bg-slate-800 px-4 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+                        >
+                          Buscar
+                        </button>
+                      </div>
                     </div>
                     <table className="w-full min-w-[1120px] border-collapse text-sm">
                       <thead className="bg-white text-xs uppercase text-slate-400">

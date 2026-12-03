@@ -60,7 +60,7 @@ const detailCode = ts.transpileModule(`${handlers.join("\n")}\nrenderInput = (ro
 for (const listaProductosTabla of [false, true]) {
   const state = {
     React: { createElement }, NavigableNumberInput: "input", listaProductosTabla,
-    isReadOnly: false, isCapturedSale: false, isSaving: false,
+    isReadOnly: false, isCapturedSale: false, capturedProductsLocked: false, isSaving: false,
     rows: [productToRow(kimono, 2), productToRow(kit, 1)],
     setRows(update) { this.rows = update(this.rows); },
     setLastTicket() {}, clearManualSaleDraft() {}, handleNumberInputKeyDown() {},

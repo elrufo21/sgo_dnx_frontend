@@ -972,6 +972,8 @@ const parseConsultSummaryResponse = (
   };
 };
 
+let sentSummariesRequest = 0;
+
 export const useBoletasSummaryStore = create<BoletasSummaryState>((set) => ({
   documents: [],
   sentSummaries: [],
@@ -1018,11 +1020,12 @@ export const useBoletasSummaryStore = create<BoletasSummaryState>((set) => ({
     }
   },
   fetchSentSummaries: async ({ fechaInicio, fechaFin }) => {
+    const request = ++sentSummariesRequest;
     const startIso = toIsoDate(fechaInicio);
     const endIso = toIsoDate(fechaFin);
 
     if (!startIso || !endIso || startIso > endIso) {
-      set({ sentSummaries: [] });
+      set({ sentSummaries: [], sentSummariesLoading: false });
       return;
     }
 
@@ -1057,10 +1060,10 @@ export const useBoletasSummaryStore = create<BoletasSummaryState>((set) => ({
         .filter((row) => isSentSummaryInRange(row, startIso, endIso))
         .sort((a, b) => sentSummaryOrderKey(b).localeCompare(sentSummaryOrderKey(a)));
 
-      set({ sentSummaries: rows, sentSummariesLoading: false });
+      if (request === sentSummariesRequest) set({ sentSummaries: rows, sentSummariesLoading: false });
     } catch (error) {
       console.error("Error al listar resúmenes enviados", error);
-      set({ sentSummaries: [], sentSummariesLoading: false });
+      if (request === sentSummariesRequest) set({ sentSummaries: [], sentSummariesLoading: false });
     }
   },
   fetchNextSummarySequence: async (companyIdOverride) => {

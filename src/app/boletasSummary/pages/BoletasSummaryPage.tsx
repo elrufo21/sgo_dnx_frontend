@@ -1,5 +1,6 @@
 import { downloadBrowserFile } from "@/shared/helpers/downloadBrowserFile";
 import DataTable from "@/components/DataTable";
+import { TotalsSummary } from "@/components/common/TotalsSummary";
 import { BackArrowButton } from "@/components/common/BackArrowButton";
 import { toast } from "@/shared/ui/toast";
 import { formatDate, formatDateTime } from "@/shared/helpers/formatDate";
@@ -21,7 +22,10 @@ import {
   SendHorizonal,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { calculateBoletaTotals, parseAmount } from "../helpers/boletasSummary.utils";
+import {
+  calculateBoletaTotals,
+  parseAmount,
+} from "../helpers/boletasSummary.utils";
 
 const columnHelper = createColumnHelper<BoletaSummaryDocument>();
 const sentColumnHelper = createColumnHelper<BoletaSummarySentRecord>();
@@ -194,7 +198,7 @@ export default function BoletasSummaryPage() {
   const [consultingSummaryId, setConsultingSummaryId] = useState<number | null>(
     null,
   );
-  const lastAutoFetchedSentRangeRef = useRef<string>("");
+  const initialSentRangeFetchedRef = useRef(false);
   const isCancelledMode = sendBoletasStatus === "ANULADOS";
 
   useEffect(() => {
@@ -211,25 +215,15 @@ export default function BoletasSummaryPage() {
 
   useEffect(() => {
     if (activeTab !== "sent") return;
-    if (sentSummariesLoading) return;
+    if (initialSentRangeFetchedRef.current) return;
     if (!sentDateFrom || !sentDateTo || sentDateFrom > sentDateTo) return;
-
-    const currentRangeKey = `${sentDateFrom}|${sentDateTo}`;
-    if (lastAutoFetchedSentRangeRef.current === currentRangeKey) return;
-
-    lastAutoFetchedSentRangeRef.current = currentRangeKey;
+    initialSentRangeFetchedRef.current = true;
 
     void fetchSentSummaries({
       fechaInicio: sentDateFrom,
       fechaFin: sentDateTo,
     });
-  }, [
-    activeTab,
-    fetchSentSummaries,
-    sentDateFrom,
-    sentDateTo,
-    sentSummariesLoading,
-  ]);
+  }, [activeTab, fetchSentSummaries, sentDateFrom, sentDateTo]);
 
   const totals = useMemo(
     () => calculateBoletaTotals(filteredRows),
@@ -257,21 +251,24 @@ export default function BoletasSummaryPage() {
     void fetchDocuments({ includeCancelled: isCancelledMode });
   }, [fetchDocuments, isCancelledMode]);
 
-  const requestSentSummaries = useCallback(() => {
-    if (!sentDateFrom || !sentDateTo) {
-      toast.error("Debes seleccionar fecha inicio y fecha fin.");
-      return;
-    }
-    if (sentDateFrom > sentDateTo) {
-      toast.error("La fecha inicio no puede ser mayor que la fecha fin.");
-      return;
-    }
+  const requestSentSummaries = useCallback(
+    (endDate = sentDateTo) => {
+      if (!sentDateFrom || !endDate) {
+        toast.error("Debes seleccionar fecha inicio y fecha fin.");
+        return;
+      }
+      if (sentDateFrom > endDate) {
+        toast.error("La fecha inicio no puede ser mayor que la fecha fin.");
+        return;
+      }
 
-    void fetchSentSummaries({
-      fechaInicio: sentDateFrom,
-      fechaFin: sentDateTo,
-    });
-  }, [fetchSentSummaries, sentDateFrom, sentDateTo]);
+      void fetchSentSummaries({
+        fechaInicio: sentDateFrom,
+        fechaFin: endDate,
+      });
+    },
+    [fetchSentSummaries, sentDateFrom, sentDateTo],
+  );
 
   const handleRefreshSentSummaries = useCallback(() => {
     requestSentSummaries();
@@ -469,6 +466,7 @@ export default function BoletasSummaryPage() {
 
       setSentDateFrom(sentRangeFrom);
       setSentDateTo(sentRangeTo);
+      initialSentRangeFetchedRef.current = true;
       setActiveTab("sent");
       void fetchDocuments({ includeCancelled: isCancelledMode });
       void fetchSentSummaries({
@@ -658,7 +656,13 @@ export default function BoletasSummaryPage() {
       const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
-      if (!await downloadBrowserFile(blob, `resumenes-enviados_${sentDateFrom}_${sentDateTo}.xlsx`)) return;
+      if (
+        !(await downloadBrowserFile(
+          blob,
+          `resumenes-enviados_${sentDateFrom}_${sentDateTo}.xlsx`,
+        ))
+      )
+        return;
       toast.success("Excel generado correctamente.");
     } catch (error) {
       console.error("Error al exportar Excel de resúmenes enviados", error);
@@ -926,7 +930,8 @@ export default function BoletasSummaryPage() {
       }),
       sentColumnHelper.accessor("fechaEnvio", {
         header: "Fecha Envío",
-        cell: (info) => formatDateTime(info.getValue()) || info.getValue() || "-",
+        cell: (info) =>
+          formatDateTime(info.getValue()) || info.getValue() || "-",
         meta: {
           thClassName: "min-w-[11rem] whitespace-nowrap",
           tdClassName: "min-w-[11rem] whitespace-nowrap",
@@ -1057,9 +1062,7 @@ export default function BoletasSummaryPage() {
         <div className="grid grid-cols-[auto_1fr_1fr] items-center gap-1">
           {/* Flecha: solo ocupa lo necesario */}
           <div className="shrink-0">
-            <BackArrowButton
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 bg-white text-black transition-colors hover:bg-slate-100"
-            />
+            <BackArrowButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 bg-white text-black transition-colors hover:bg-slate-100" />
           </div>
 
           {/* Botón 1 */}
@@ -1154,50 +1157,19 @@ export default function BoletasSummaryPage() {
                 </div>
                 {sendBoletasStatus === "PENDIENTES" && (
                   <p className="text-xs text-slate-500">
-                    Las boletas emitidas hoy se habilitan para el resumen desde mañana.
+                    Las boletas emitidas hoy se habilitan para el resumen desde
+                    mañana.
                   </p>
                 )}
               </div>
             }
-            renderFilters={
-              <div className="w-full">
-                <div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-end">
-                  <button
-                    type="button"
-                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:w-auto"
-                    onClick={handleRefresh}
-                  >
-                    <RefreshCw className="h-4 w-4" />
-                    Actualizar
-                  </button>
-                </div>
-              </div>
-            }
+            renderFilters={<div className="w-full"></div>}
             footerContent={
-              <div className="flex w-full justify-end">
-                <div className="grid w-full grid-cols-2 gap-2 text-sm sm:w-auto sm:grid-cols-4">
-                  <div className="rounded-lg  px-3 py-2 sm:min-w-[160px]"></div>
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 sm:min-w-[160px]">
-                    <p className="text-xs text-slate-500">SubTotal S/</p>
-                    <p className="text-lg font-semibold text-slate-800">
-                      {formatCurrency(totals.subTotal)}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 sm:min-w-[160px]">
-                    <p className="text-xs text-slate-500">IGV S/</p>
-                    <p className="text-lg font-semibold text-slate-800">
-                      {formatCurrency(totals.igv)}
-                    </p>
-                  </div>
-
-                  <div className="rounded-lg border border-[#B23636]/25 bg-[#B23636]/10 px-3 py-2 sm:min-w-[160px]">
-                    <p className="text-xs text-[#B23636]/80">Total S/</p>
-                    <p className="text-lg font-semibold text-[#B23636]">
-                      {formatCurrency(totals.total)}
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <TotalsSummary items={[
+                { label: "SubTotal S/", value: formatCurrency(totals.subTotal), className: "bg-slate-50" },
+                { label: "IGV S/", value: formatCurrency(totals.igv), className: "bg-slate-50" },
+                { label: "Total S/", value: formatCurrency(totals.total), className: "bg-[#B23636]/10", labelClassName: "text-[#B23636]/80", valueClassName: "text-[#B23636]" },
+              ]} />
             }
           />
         )
@@ -1227,75 +1199,58 @@ export default function BoletasSummaryPage() {
           onFilteredDataChange={setFilteredSentRows}
           toolbarLayout="filters-inline"
           renderFilters={
-            <div data-table-date-filter className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:justify-end">
-                <label className="flex min-w-[150px] flex-col gap-1 text-xs text-slate-600">
-                  Fecha Inicio
-                  <input
-                    type="date"
-                    className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none"
-                    value={sentDateFrom}
-                    onChange={(event) => setSentDateFrom(event.target.value)}
-                  />
-                </label>
-                <label className="flex min-w-[150px] flex-col gap-1 text-xs text-slate-600">
-                  Fecha Fin
-                  <input
-                    type="date"
-                    className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none"
-                    value={sentDateTo}
-                    onChange={(event) => setSentDateTo(event.target.value)}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                  onClick={handleSearchSentSummaries}
-                >
-                  <Search className="h-4 w-4" />
-                  Buscar
-                </button>
-                <button
-                  type="button"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                  onClick={handleRefreshSentSummaries}
-                >
-                  <RefreshCw className="h-4 w-4" />
-                  Actualizar
-                </button>
-                <button
-                  type="button"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-sm font-medium text-emerald-700 hover:bg-emerald-100"
-                  onClick={() => void handleExportSentExcel()}
-                >
-                  <FileSpreadsheet className="h-4 w-4" />
-                  Exportar Excel
-                </button>
+            <div
+              data-table-date-filter
+              className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:justify-end"
+            >
+              <label className="flex min-w-[150px] flex-col gap-1 text-xs text-slate-600">
+                Fecha Inicio
+                <input
+                  type="date"
+                  className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none"
+                  value={sentDateFrom}
+                  onChange={(event) => setSentDateFrom(event.target.value)}
+                />
+              </label>
+              <label className="flex min-w-[150px] flex-col gap-1 text-xs text-slate-600">
+                Fecha Fin
+                <input
+                  type="date"
+                  className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none"
+                  value={sentDateTo}
+                  onChange={(event) => {
+                    const endDate = event.target.value;
+                    setSentDateTo(endDate);
+                    if (endDate) requestSentSummaries(endDate);
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                onClick={handleSearchSentSummaries}
+              >
+                <Search className="h-4 w-4" />
+                Buscar
+              </button>
+
+              <button
+                type="button"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-sm font-medium text-emerald-700 hover:bg-emerald-100"
+                onClick={() => void handleExportSentExcel()}
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+                Exportar Excel
+              </button>
             </div>
           }
           footerContent={
-            <div className="flex w-full justify-end">
-              <div className="grid w-full grid-cols-2 gap-2 text-sm lg:w-auto lg:grid-cols-3">
-                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 lg:min-w-[140px]">
-                  <p className="text-xs text-slate-500">SubTotal S/</p>
-                  <p className="text-lg font-semibold text-slate-800">
-                    {formatCurrency(sentTotals.subTotal)}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 lg:min-w-[140px]">
-                  <p className="text-xs text-slate-500">IGV S/</p>
-                  <p className="text-lg font-semibold text-slate-800">
-                    {formatCurrency(sentTotals.igv)}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-[#B23636]/25 bg-[#B23636]/10 px-3 py-2 lg:min-w-[140px]">
-                  <p className="text-xs text-[#B23636]/80">Total S/</p>
-                  <p className="text-lg font-semibold text-[#B23636]">
-                    {formatCurrency(sentTotals.total)}
-                  </p>
-                </div>
-              </div>
-            </div>
-          }
+              <TotalsSummary items={[
+                { label: "SubTotal S/", value: formatCurrency(sentTotals.subTotal), className: "bg-slate-50" },
+                { label: "IGV S/", value: formatCurrency(sentTotals.igv), className: "bg-slate-50" },
+                { label: "Total S/", value: formatCurrency(sentTotals.total), className: "bg-[#B23636]/10", labelClassName: "text-[#B23636]/80", valueClassName: "text-[#B23636]" },
+              ]} />
+            }
         />
       )}
     </div>

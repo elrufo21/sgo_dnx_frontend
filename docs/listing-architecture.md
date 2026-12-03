@@ -45,3 +45,9 @@ Renderizar listados (tabla + acciones CRUD) sin crear componentes `*List.tsx` po
 - En `DataTable`, la búsqueda local prepara al buscar el texto normalizado una vez por conjunto de filas y columnas y difiere el filtrado para priorizar la escritura. Conserva la búsqueda por términos, acentos y campos anidados; los datos y claves nuevos reconstruyen el índice. `manualFiltering` conserva la búsqueda remota sin crear el índice ni filtrar la página recibida. No cambia las consultas ni la paginación. Los resultados pueden actualizarse después de la escritura mientras React completa el filtrado.
 - Personal usa `src/app/maintenance/employees/pages/employeeListPage.tsx`, que conecta `CrudList` con las acciones de mantenimiento y su filtro de estado.
 - Para módulos que requieran lógica adicional en la vista de lista, puede extenderse `useDeps` (por ejemplo, prefiltros) o incorporar props extra en el config y consumirlos en `CrudList`/`GenericList`.
+# Consulta por rangos de fechas
+
+En los listados con filtros de rango, cambiar la fecha inicial prepara el valor; la consulta se ejecuta al seleccionar la fecha final o pulsar el botón de consulta. Esto incluye resúmenes enviados, notas de crédito, SIRE y el detalle de vista previa de inventario. Los campos de fecha usados para editar datos o recuperar saldos iniciales no son filtros de listado.
+# Totales de listados
+
+El componente compartido `TotalsSummary` presenta cuadros compactos, alineados a la derecha, con la etiqueta encima del importe y ancho adaptable al contenido. Cuando hay varios importes se muestran juntos y se apilan en pantallas pequeñas. Los pies de resúmenes de boletas, PDT, Caja Chica, depósitos, captura OBS, notas de pedido y los demás listados que lo usan conservan sus colores por importe. Las tarjetas informativas de SIRE mantienen su ubicación y alinean su contenido a la derecha.

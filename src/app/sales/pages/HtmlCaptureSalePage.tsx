@@ -44,6 +44,7 @@ import {
 } from "@/app/sales/persistence/externalCaptureDraft";
 import { ServiceInvoicePdfDocument } from "@/app/serviceInvoices/components/ServiceInvoicePdf";
 import { resolveCaptureDocumentType } from "@/app/sales/helpers/captureDocument";
+import { capturedSaleTotalMatches, parseObsMoney } from "@/app/sales/helpers/capturedSaleTotal";
 import {
   productToRow,
   setSaleProductQuantity,
@@ -506,9 +507,8 @@ const parseCapture = (html: string): CaptureData => {
       .replace("No. de Membresia", "")
       .replace(":", "")
       .split("#")[0];
-  const discountText = readText(document, "#discount .sections.summary")
-    .replace("DISCOUNT", "")
-    .trim();
+  const discountText = readText(document, "#discount span");
+  const totalObs = parseObsMoney(readText(document, "#section-9 span"));
   const lines =
     document.getElementById("section-6") && table
       ? Array.from(table.querySelectorAll("tr"))
@@ -535,7 +535,8 @@ const parseCapture = (html: string): CaptureData => {
         ? "#section-5 .fleft"
         : "#section-3 .fleft",
     ),
-    discount: parseNumber(discountText),
+    discount: parseObsMoney(discountText) ?? 0,
+    totalObs: totalObs && totalObs > 0 ? totalObs : null,
     lines,
   };
 };
@@ -630,6 +631,8 @@ export default function HtmlCaptureSalePage() {
   const listaProductosTabla = useBoletaBatchConfigStore(
     (state) => state.listaProductosTabla,
   );
+  const editarProductosObs = useBoletaBatchConfigStore((state) => state.editarProductosObs);
+  const refreshCompanyConfig = useBoletaBatchConfigStore((state) => state.fetchConfig);
   const companyDistrict = useBoletaBatchConfigStore((state) => state.companyDistrict);
   const {
     clients,
@@ -705,8 +708,13 @@ export default function HtmlCaptureSalePage() {
   const manualProductSearchRef = useRef<HTMLInputElement | null>(null);
   const shiftShortcutEligibleRef = useRef(false);
   const isCapturedSale = Boolean(capture) || isCashbillSale;
+  const canEditCapturedProducts = Boolean(isNewRoute && capture && editarProductosObs && capture.totalObs != null && capture.totalObs > 0);
+  const capturedProductsLocked = isCapturedSale && !canEditCapturedProducts;
   const isLoadingRecord = isExistingRoute && loadedRecordId !== routeNoteId;
   const saleType = isCapturedSale ? "CASHBILL" : manualSaleType;
+  useEffect(() => {
+    if (isNewRoute && capture) void refreshCompanyConfig();
+  }, [capture, isNewRoute, refreshCompanyConfig]);
   const printedSaleType = safeTrim(form.transactionNumber)
     ? form.transactionNumber.includes("RS")
       ? "IOC"
@@ -1595,7 +1603,7 @@ export default function HtmlCaptureSalePage() {
       toast.error("Este registro solo se puede visualizar.");
       return;
     }
-    if (isCapturedSale) {
+    if (capturedProductsLocked) {
       toast.error("Los productos capturados no se pueden editar.");
       return;
     }
@@ -1634,7 +1642,7 @@ export default function HtmlCaptureSalePage() {
       return;
     }
 
-    const shouldAskFreeSaleReason = !freeSaleReasonAsked && rows.length === 0;
+    const shouldAskFreeSaleReason = !isCapturedSale && !freeSaleReasonAsked && rows.length === 0;
     const addProductToSale = () => {
       setRows((current) => {
         if (quantity !== undefined)
@@ -1762,14 +1770,14 @@ export default function HtmlCaptureSalePage() {
   };
 
   const handleRemoveRow = (code: string) => {
-    if (isReadOnly || isCapturedSale) return;
+    if (isReadOnly || capturedProductsLocked) return;
     if (rows.length === 1) clearManualSaleDraft();
     setRows((current) => current.filter((row) => row.code !== code));
     setLastTicket(null);
   };
 
   const handleCatalogQuantityChange = (product: Product, value: string) => {
-    if (isReadOnly || isCapturedSale || isSaving) return;
+    if (isReadOnly || capturedProductsLocked || isSaving) return;
     const quantity = value === "" ? 0 : Number(value);
     if (!Number.isSafeInteger(quantity) || quantity < 0) return;
     if (quantity === 0) {
@@ -1786,7 +1794,7 @@ export default function HtmlCaptureSalePage() {
   };
 
   const handleRowQuantityChange = (code: string, value: string) => {
-    if (isReadOnly || isCapturedSale || isSaving) return;
+    if (isReadOnly || capturedProductsLocked || isSaving) return;
     const quantity = value === "" ? Number.NaN : Number(value);
     if (value !== "" && (!Number.isSafeInteger(quantity) || quantity < 0)) return;
     setRows((current) =>
@@ -3149,6 +3157,10 @@ export default function HtmlCaptureSalePage() {
       toast.error("Este registro solo se puede visualizar.");
       return;
     }
+    if (canEditCapturedProducts && !capturedSaleTotalMatches(capture!.totalObs!, totals.total)) {
+      toast.error(`El total debe coincidir con OBS: S/ ${money(capture!.totalObs!)}.`);
+      return;
+    }
     if (rows.some((row) => !row.matched)) {
       openDialog({
         title: "Producto no registrado",
@@ -3305,6 +3317,7 @@ export default function HtmlCaptureSalePage() {
         method: "POST",
         data: {
           machineName: requiresMachineSeries ? machineName : undefined,
+          totalObsOriginal: canEditCapturedProducts ? capture?.totalObs : undefined,
           nota: {
             notaId: 0,
             notaDocu: doc.docu,
@@ -3808,8 +3821,8 @@ export default function HtmlCaptureSalePage() {
               products={products}
               rows={rows}
               loading={loading}
-              disabled={isSaving || isReadOnly || isCapturedSale}
-              autoFocus={!isReadOnly && !isCapturedSale}
+              disabled={isSaving || isReadOnly || capturedProductsLocked}
+              autoFocus={!isReadOnly && !capturedProductsLocked}
               visible={productTab === "PRODUCTOS"}
               searchRef={manualProductSearchRef}
               searchAside={responsiveSaleIndicators}
@@ -3865,7 +3878,7 @@ export default function HtmlCaptureSalePage() {
                       }}
                       data-auto-next="true"
                       disabled={
-                        loading || isSaving || isReadOnly || isCapturedSale
+                        loading || isSaving || isReadOnly || capturedProductsLocked
                       }
                     />
                     {manualProductSearchFocused &&
@@ -3921,7 +3934,7 @@ export default function HtmlCaptureSalePage() {
                     className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                     onClick={() => void handleAddManualProduct()}
                     disabled={
-                      loading || isSaving || isReadOnly || isCapturedSale
+                      loading || isSaving || isReadOnly || capturedProductsLocked
                     }
                   >
                     <Plus className="h-4 w-4" />
@@ -4004,7 +4017,7 @@ export default function HtmlCaptureSalePage() {
                             onFocus={(event) =>
                               moveCaretToEnd(event.currentTarget)
                             }
-                            disabled={isSaving || isReadOnly || isCapturedSale}
+                            disabled={isSaving || isReadOnly || capturedProductsLocked}
                             className="ml-auto h-8 w-24 rounded-md border border-slate-200 bg-white px-2 text-right text-sm outline-none transition-colors focus:border-slate-400 disabled:bg-slate-50"
                           />
                         </td>
@@ -4021,7 +4034,7 @@ export default function HtmlCaptureSalePage() {
                             onFocus={(event) =>
                               moveCaretToEnd(event.currentTarget)
                             }
-                            disabled={isSaving || isReadOnly || isCapturedSale}
+                            disabled={isSaving || isReadOnly || capturedProductsLocked}
                             className="ml-auto h-8 w-24 rounded-md border border-slate-200 bg-white px-2 text-right text-sm outline-none transition-colors focus:border-slate-400 read-only:bg-slate-50 read-only:text-slate-500 disabled:bg-slate-50"
                           />
                         </td>
@@ -4043,7 +4056,7 @@ export default function HtmlCaptureSalePage() {
                             type="button"
                             className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-red-100 text-red-500 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                             onClick={() => handleRemoveRow(row.code)}
-                            disabled={isSaving || isReadOnly || isCapturedSale}
+                            disabled={isSaving || isReadOnly || capturedProductsLocked}
                             title="Quitar"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -4063,7 +4076,14 @@ export default function HtmlCaptureSalePage() {
             <span className="font-semibold text-slate-600">
               Items: {integer(rows.length)}
             </span>
+            {isNewRoute && capture && !editarProductosObs && (
+              <span className="text-xs text-amber-700">La edición de productos OBS no está habilitada para esta compañía o no se pudo cargar su configuración. <button type="button" onClick={() => void refreshCompanyConfig()} className="font-semibold underline">Actualizar configuración</button></span>
+            )}
+            {isNewRoute && capture && editarProductosObs && !canEditCapturedProducts && (
+              <span className="text-xs text-amber-700">No se recibió el total de OBS. Actualiza la extensión y vuelve a capturar para modificar productos.</span>
+            )}
             <div className="flex min-w-0 flex-wrap items-center justify-start gap-x-4 gap-y-1 sm:justify-end sm:gap-x-6">
+              {canEditCapturedProducts && <Summary label="Total OBS" value={capture!.totalObs!} />}
               <Summary label="Sub total" value={totals.subtotal} />
               <Summary label="IGV" value={totals.igv} />
               {totals.discount > 0 && (

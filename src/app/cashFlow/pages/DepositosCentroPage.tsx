@@ -1,4 +1,5 @@
 import DataTable from "@/components/DataTable";
+import { TotalsSummary } from "@/components/common/TotalsSummary";
 import { HookForm } from "@/components/forms/HookForm";
 import { HookFormInput } from "@/components/forms/HookFormInput";
 import { HookFormSelect } from "@/components/forms/HookFormSelect";
@@ -635,13 +636,11 @@ export default function DepositosCentroPage() {
                 </form>
               }
               footerContent={
-                <div className="flex flex-wrap justify-between gap-2 text-sm">
+                <div className="flex flex-wrap items-end justify-between gap-2 text-sm">
                   <span>
                     Depósitos: <b>{rows.length}</b>
                   </span>
-                  <span>
-                    Total: <b> {money(total)}</b>
-                  </span>
+                  <div className="w-full sm:min-w-0 sm:flex-1"><TotalsSummary items={[{ label: "Total", value: money(total) }]} /></div>
                 </div>
               }
             />

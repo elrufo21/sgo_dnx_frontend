@@ -24,9 +24,10 @@ function InitialStockCell({ codigo, initial, disabled, onSave }: { codigo: strin
   const [saving, setSaving] = useState(false);
   const save = async () => {
     if (value.trim() === "" && initial == null) return;
+    if (initial != null && value === String(initial)) return;
     const number = value.trim() === "" ? 0 : Number(value);
-    if (!Number.isFinite(number) || !Number.isSafeInteger(Math.round(number * 100)) || Math.abs(number * 100 - Math.round(number * 100)) > 0.000001) {
-      toast.error("Ingrese una cantidad válida con hasta dos decimales.");
+    if ((value.trim() !== "" && !/^-?\d+$/.test(value)) || !Number.isSafeInteger(number)) {
+      toast.error("Ingrese una cantidad entera válida.");
       setValue(initial == null ? "" : String(initial));
       return;
     }
@@ -38,12 +39,12 @@ function InitialStockCell({ codigo, initial, disabled, onSave }: { codigo: strin
   };
   return <NavigableNumberInput value={value} onChange={setValue} onBlur={(event) => {
     if (event.currentTarget.validity.badInput) {
-      toast.error("Ingrese una cantidad válida con hasta dos decimales.");
+      toast.error("Ingrese una cantidad entera válida.");
       setValue(initial == null ? "" : String(initial));
       return;
     }
     void save();
-  }} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} disabled={disabled || saving} navGroup="inventario-ultimo-inv" step="0.01" placeholder="Ingresar" title="Se guarda al salir del campo o presionar Enter" aria-label={`Último INV de ${codigo}`} className="w-28 rounded border border-slate-300 bg-white px-2 py-1 text-right text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-slate-100" />;
+  }} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} disabled={disabled || saving} navGroup="inventario-ultimo-inv" integerOnly allowNegative placeholder="Ingresar" title="Se guarda al salir del campo o presionar Enter" aria-label={`Último INV de ${codigo}`} className="w-28 rounded border border-slate-300 bg-white px-2 py-1 text-right text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-slate-100" />;
 }
 
 export default function ValuedInventoryPage() {

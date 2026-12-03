@@ -129,7 +129,7 @@ export default function GeneralCashMovementsPage() {
   const visibleRows = useMemo(() => {
     const query = texto.trim().toLocaleLowerCase();
     return rows.filter((row) => row.movimiento.toUpperCase() === (movementType === "Salidas" ? "SALIDA" : "INGRESO") &&
-      (!query || row.descripcion.toLocaleLowerCase().includes(query)));
+      (!query || row.descripcion.toLocaleLowerCase().includes(query) || (row.encargado ?? "").toLocaleLowerCase().includes(query)));
   }, [rows, movementType, texto]);
   const total = useMemo(() => visibleRows.reduce((sum, row) => sum + row.importe, 0), [visibleRows]);
   const columns = useMemo<ColumnDef<Movement, unknown>[]>(() => [
@@ -159,7 +159,7 @@ export default function GeneralCashMovementsPage() {
         toolbarLayout="filters-inline"
         globalFilterValue={texto}
         onGlobalFilterValueChange={(value) => form.setValue("texto", value)}
-        searchPlaceholder="Buscar descripción..."
+        searchPlaceholder="Buscar descripción o encargado..."
         manualFiltering
         persistPageSize={false}
         renderFilters={

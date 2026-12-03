@@ -14,6 +14,7 @@ type NavigableNumberInputProps = Omit<
   navGroup?: string;
   selectOnFocus?: boolean;
   integerOnly?: boolean;
+  allowNegative?: boolean;
 };
 
 const NavigableNumberInput = forwardRef<
@@ -27,6 +28,7 @@ const NavigableNumberInput = forwardRef<
       navGroup = "navigable-number-input",
       selectOnFocus = true,
       integerOnly = false,
+      allowNegative = false,
       className = "",
       onKeyDown,
       onFocus,
@@ -80,7 +82,7 @@ const NavigableNumberInput = forwardRef<
     };
 
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-      if (integerOnly && !/^\d*$/.test(event.target.value)) return;
+      if (integerOnly && !(allowNegative ? /^-?\d*$/ : /^\d*$/).test(event.target.value)) return;
       onChange(event.target.value);
     };
 
@@ -90,7 +92,7 @@ const NavigableNumberInput = forwardRef<
         ref={inputRef}
         type={integerOnly ? "text" : "number"}
         inputMode={integerOnly ? "numeric" : "decimal"}
-        pattern={integerOnly ? "[0-9]*" : undefined}
+        pattern={integerOnly ? (allowNegative ? "-?[0-9]*" : "[0-9]*") : undefined}
         data-nav-group={navGroup}
         value={value}
         onChange={handleChange}

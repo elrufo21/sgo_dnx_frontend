@@ -1,6 +1,7 @@
 import { API_BASE_URL } from "@/shared/config/api";
 import { resolveMediaUrl } from "@/shared/helpers/resolveMediaUrl";
 import { HookFormInput } from "@/components/forms/HookFormInput";
+import { TotalsSummary } from "@/components/common/TotalsSummary";
 import { HookFormSelect } from "@/components/forms/HookFormSelect";
 import { apiRequest } from "@/shared/helpers/apiRequest";
 import { toast } from "@/shared/ui/toast";
@@ -501,7 +502,7 @@ export default function PettyCashMovementPage() {
                         className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#B23636] px-4 text-sm font-semibold text-white hover:bg-[#96312a] disabled:opacity-50"
                       >
                         <Save className="h-4 w-4" />
-                        {saving ? "Guardando..." : "Guardar comprobante"}
+                        {saving ? "Guardando..." : "Guardar"}
                       </button>
                     )}
                     <button
@@ -632,19 +633,11 @@ export default function PettyCashMovementPage() {
                 </tbody>
               </table>
             </div>
-            <div className="grid grid-cols-2 gap-3 border-t border-slate-200 p-3 text-right">
-              <div>
-                <p className="text-xs font-semibold text-slate-500">Ingresos</p>
-                <p className="font-bold text-emerald-700">
-                  S/ {money(totals.ingresos)}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-slate-500">Salidas</p>
-                <p className="font-bold text-red-600">
-                  S/ {money(totals.salidas)}
-                </p>
-              </div>
+            <div className="border-t border-slate-200 p-3">
+              <TotalsSummary items={[
+                { label: "Ingresos", value: `S/ ${money(totals.ingresos)}`, valueClassName: "text-emerald-700" },
+                { label: "Salidas", value: `S/ ${money(totals.salidas)}`, valueClassName: "text-red-600" },
+              ]} />
             </div>
           </section>
         </div>

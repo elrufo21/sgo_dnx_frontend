@@ -393,13 +393,13 @@ export default function SireVentasRegistrosPage() {
   const [activeTab, setActiveTab] = useState<SireTab>("registros");
   const [compareTab, setCompareTab] = useState<SireCompareTab>("diferencias");
 
-  const fetchRegistros = useCallback(async () => {
-    if (!period || !dateFrom || !dateTo) {
+  const fetchRegistros = useCallback(async (endDate = dateTo) => {
+    if (!period || !dateFrom || !endDate) {
       toast.error("Seleccione periodo, fecha inicio y fecha fin.");
       return;
     }
 
-    if (dateFrom > dateTo) {
+    if (dateFrom > endDate) {
       toast.error("La fecha inicio no puede ser mayor que la fecha fin.");
       return;
     }
@@ -410,7 +410,7 @@ export default function SireVentasRegistrosPage() {
       const params = new URLSearchParams({
         periodo: toPeriodParam(period),
         fecDocumentoDesde: toSunatDate(dateFrom),
-        fecDocumentoHasta: toSunatDate(dateTo),
+        fecDocumentoHasta: toSunatDate(endDate),
       });
       const data = await apiRequest<SireVentasResponse | null>({
         url: `${resolveSireVentasUrl()}?${params.toString()}`,
@@ -767,13 +767,13 @@ export default function SireVentasRegistrosPage() {
     filterMethods.setValue("dateTo", getMonthEnd(value));
   };
 
-  const compareRegistros = async () => {
-    if (!period || !dateFrom || !dateTo || !tipoCodigo.trim() || !serie.trim()) {
+  const compareRegistros = async (endDate = dateTo) => {
+    if (!period || !dateFrom || !endDate || !tipoCodigo.trim() || !serie.trim()) {
       toast.error("Seleccione periodo, fechas, tipo y serie para comparar.");
       return;
     }
 
-    if (dateFrom > dateTo) {
+    if (dateFrom > endDate) {
       toast.error("La fecha inicio no puede ser mayor que la fecha fin.");
       return;
     }
@@ -786,7 +786,7 @@ export default function SireVentasRegistrosPage() {
         tipoCodigo: tipoCodigo.trim(),
         serie: serie.trim().toUpperCase(),
         fecDocumentoDesde: toSunatDate(dateFrom),
-        fecDocumentoHasta: toSunatDate(dateTo),
+        fecDocumentoHasta: toSunatDate(endDate),
       });
 
       const data = await apiRequest<SireCompareResponse | null>({
@@ -1319,7 +1319,7 @@ export default function SireVentasRegistrosPage() {
           <div data-table-date-filter className="flex w-full flex-col gap-2 md:flex-row md:flex-wrap md:items-end md:justify-end">
               <div className="min-w-[140px]"><HookFormInput<SireFilters> name="period" label="Periodo" type="month" onChange={(event) => handlePeriodChange(event.target.value)} /></div>
               <div className="min-w-[150px]"><HookFormInput<SireFilters> name="dateFrom" label="Fecha inicio" type="date" /></div>
-              <div className="min-w-[150px]"><HookFormInput<SireFilters> name="dateTo" label="Fecha fin" type="date" /></div>
+              <div className="min-w-[150px]"><HookFormInput<SireFilters> name="dateTo" label="Fecha fin" type="date" onChange={(event) => { if (event.target.value) void fetchRegistros(event.target.value); }} /></div>
               <button
                 type="button"
                 onClick={() => void fetchRegistros()}
@@ -1385,7 +1385,7 @@ export default function SireVentasRegistrosPage() {
               <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-end md:justify-end">
                 <div className="min-w-[140px]"><HookFormInput<SireFilters> name="period" label="Periodo" type="month" onChange={(event) => handlePeriodChange(event.target.value)} /></div>
                 <div className="min-w-[150px]"><HookFormInput<SireFilters> name="dateFrom" label="Fecha inicio" type="date" /></div>
-                <div className="min-w-[150px]"><HookFormInput<SireFilters> name="dateTo" label="Fecha fin" type="date" /></div>
+                <div className="min-w-[150px]"><HookFormInput<SireFilters> name="dateTo" label="Fecha fin" type="date" onChange={(event) => { if (event.target.value && tipoCodigo.trim() && serie.trim()) void compareRegistros(event.target.value); }} /></div>
                 <div className="min-w-[110px]"><HookFormInput<SireFilters> name="tipoCodigo" label="Tipo" maxLength={2} placeholder="03" /></div>
                 <div className="min-w-[120px]"><HookFormInput<SireFilters> name="serie" label="Serie" placeholder="BA02" onChange={(event) => filterMethods.setValue("serie", event.target.value.toUpperCase())} /></div>
                 <button
@@ -1651,7 +1651,7 @@ function SummaryTile({
 }) {
   return (
     <div
-      className={`rounded-lg border px-3 py-2 ${
+      className={`rounded-lg border px-3 py-2 text-right ${
         highlight
           ? "border-[#B23636]/25 bg-[#B23636]/10"
           : "border-slate-200 bg-slate-50"

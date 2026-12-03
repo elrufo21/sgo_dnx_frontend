@@ -69,7 +69,7 @@ export default function CreditNotesPage() {
       <form onSubmit={form.handleSubmit(load)} className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <BackArrowButton fallbackTo="/accounting" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 bg-white text-black hover:bg-slate-100" />
         <HookFormInput<Range> name="fechaInicio" label="F. inicio" type="date" />
-        <HookFormInput<Range> name="fechaFin" label="F. fin" type="date" />
+        <HookFormInput<Range> name="fechaFin" label="F. fin" type="date" onChange={(event) => { if (event.target.value) void load({ ...form.getValues(), fechaFin: event.target.value }); }} />
         <button type="submit" disabled={loading} className="h-10 rounded-md bg-[#B23636] px-4 text-sm font-semibold text-white disabled:opacity-60">Buscar</button>
       </form>
     </FormProvider>
