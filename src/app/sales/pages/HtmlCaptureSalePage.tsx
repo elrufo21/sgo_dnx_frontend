@@ -21,7 +21,13 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useForm } from "react-hook-form";
-import { Link, useLocation, useNavigate, useOutletContext, useParams } from "react-router";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from "react-router";
 import CustomerDialogContent from "@/app/customers/components/CustomerDialogContent";
 import TicketDocument from "@/components/Ticket";
 import { BlockingSpinner } from "@/components/common/BlockingSpinner";
@@ -29,10 +35,17 @@ import { HookForm } from "@/components/forms/HookForm";
 import NavigableNumberInput from "@/components/inputs/NavigableNumberInput";
 import ButtonComponent from "@/components/inputs/addButton";
 import { SaleCaptureFormFields } from "@/app/sales/components/SaleCaptureFormFields";
-import { indexSaleClients, normalizeClientText } from "@/app/sales/helpers/saleClientSearch";
+import {
+  indexSaleClients,
+  normalizeClientText,
+} from "@/app/sales/helpers/saleClientSearch";
 import { SaleProductBrowser } from "@/app/sales/components/SaleProductBrowser";
 import { generateTicketQrBase64 } from "@/components/ticketQr";
-import { buildApiUrl, PRINT_AGENT_BASE_URL, PRINT_AGENT_TOKEN } from "@/shared/config/api";
+import {
+  buildApiUrl,
+  PRINT_AGENT_BASE_URL,
+  PRINT_AGENT_TOKEN,
+} from "@/shared/config/api";
 import {
   clearExternalCaptureDraft,
   clearManualSaleDraft,
@@ -44,7 +57,10 @@ import {
 } from "@/app/sales/persistence/externalCaptureDraft";
 import { ServiceInvoicePdfDocument } from "@/app/serviceInvoices/components/ServiceInvoicePdf";
 import { resolveCaptureDocumentType } from "@/app/sales/helpers/captureDocument";
-import { capturedSaleTotalMatches, parseObsMoney } from "@/app/sales/helpers/capturedSaleTotal";
+import {
+  capturedSaleTotalMatches,
+  parseObsMoney,
+} from "@/app/sales/helpers/capturedSaleTotal";
 import {
   productToRow,
   setSaleProductQuantity,
@@ -206,13 +222,15 @@ const normalizeDocumentText = (value: unknown) =>
 const isCustomerLabel = (value: unknown) =>
   /^(senores|senor\(a\)|cliente)\s*:?/.test(normalizeLabelText(value));
 const cleanCustomerName = (value: unknown) =>
-  sanitizeCustomerName(normalizeCaptureText(value)
-    .replace(/^(Señores|Senores|Señor\(a\)|Senor\(a\)|Cliente)\s*:?\s*/i, "")
-    .replace(
-      /\b(Fecha|Domicilio|Direcci[oó]n|Email|R\.?\s*U\.?\s*C|DNI)\s*:.*$/i,
-      "",
-    )
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, ""))
+  sanitizeCustomerName(
+    normalizeCaptureText(value)
+      .replace(/^(Señores|Senores|Señor\(a\)|Senor\(a\)|Cliente)\s*:?\s*/i, "")
+      .replace(
+        /\b(Fecha|Domicilio|Direcci[oó]n|Email|R\.?\s*U\.?\s*C|DNI)\s*:.*$/i,
+        "",
+      )
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, ""),
+  )
     .replace(/\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b/g, "")
     .trim();
 const readValueAfterCustomerLabel = (section: Element | null) => {
@@ -598,7 +616,9 @@ const readSession = () => {
 export default function HtmlCaptureSalePage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { pagoVariosModalOpen } = useOutletContext<{ pagoVariosModalOpen: boolean }>();
+  const { pagoVariosModalOpen } = useOutletContext<{
+    pagoVariosModalOpen: boolean;
+  }>();
   const { id } = useParams();
   const isNewRoute = location.pathname
     .replace(/\/+$/, "")
@@ -609,9 +629,15 @@ export default function HtmlCaptureSalePage() {
   const invoiceDispatch = (
     location.state as InvoiceDispatchNavigationState | null
   )?.invoiceDispatch;
-  const creditNoteNavigation = location.state as { creditNoteReturn?: string; creditNoteNumber?: string; relatedSaleNumber?: string } | null;
+  const creditNoteNavigation = location.state as {
+    creditNoteReturn?: string;
+    creditNoteNumber?: string;
+    relatedSaleNumber?: string;
+  } | null;
   const creditNoteReturn = creditNoteNavigation?.creditNoteReturn;
-  const canReturnToCreditNote = isExistingRoute && /^\/accounting\/credit-notes\/\d+$/.test(creditNoteReturn ?? "");
+  const canReturnToCreditNote =
+    isExistingRoute &&
+    /^\/accounting\/credit-notes\/\d+$/.test(creditNoteReturn ?? "");
   const isFromInvoiceDispatch = Boolean(invoiceDispatch && isExistingRoute);
   const { viewedOrderNoteId, setViewedOrderNoteId } = useOrderNoteStore();
   const isFromOrderNotesView =
@@ -631,9 +657,15 @@ export default function HtmlCaptureSalePage() {
   const listaProductosTabla = useBoletaBatchConfigStore(
     (state) => state.listaProductosTabla,
   );
-  const editarProductosObs = useBoletaBatchConfigStore((state) => state.editarProductosObs);
-  const refreshCompanyConfig = useBoletaBatchConfigStore((state) => state.fetchConfig);
-  const companyDistrict = useBoletaBatchConfigStore((state) => state.companyDistrict);
+  const editarProductosObs = useBoletaBatchConfigStore(
+    (state) => state.editarProductosObs,
+  );
+  const refreshCompanyConfig = useBoletaBatchConfigStore(
+    (state) => state.fetchConfig,
+  );
+  const companyDistrict = useBoletaBatchConfigStore(
+    (state) => state.companyDistrict,
+  );
   const {
     clients,
     allClientsLoaded,
@@ -684,7 +716,9 @@ export default function HtmlCaptureSalePage() {
   const [lastTicket, setLastTicket] = useState<LastTicket>(null);
   const [viewSunatStatus, setViewSunatStatus] = useState<ViewSunatStatus>(null);
   const [isSendingEmail, setIsSendingEmail] = useState(false);
-  const [emailPromptNoteId, setEmailPromptNoteId] = useState<number | null>(null);
+  const [emailPromptNoteId, setEmailPromptNoteId] = useState<number | null>(
+    null,
+  );
   const [isVoidingTicket, setIsVoidingTicket] = useState(false);
   const [canVoidByDeadline, setCanVoidByDeadline] = useState(false);
   const [freeSaleReasonAsked, setFreeSaleReasonAsked] = useState(false);
@@ -708,7 +742,13 @@ export default function HtmlCaptureSalePage() {
   const manualProductSearchRef = useRef<HTMLInputElement | null>(null);
   const shiftShortcutEligibleRef = useRef(false);
   const isCapturedSale = Boolean(capture) || isCashbillSale;
-  const canEditCapturedProducts = Boolean(isNewRoute && capture && editarProductosObs && capture.totalObs != null && capture.totalObs > 0);
+  const canEditCapturedProducts = Boolean(
+    isNewRoute &&
+    capture &&
+    editarProductosObs &&
+    capture.totalObs != null &&
+    capture.totalObs > 0,
+  );
   const capturedProductsLocked = isCapturedSale && !canEditCapturedProducts;
   const isLoadingRecord = isExistingRoute && loadedRecordId !== routeNoteId;
   const saleType = isCapturedSale ? "CASHBILL" : manualSaleType;
@@ -744,8 +784,6 @@ export default function HtmlCaptureSalePage() {
     },
     [formMethods],
   );
-
-
 
   const resetDraft = useCallback(() => {
     externalCaptureKeyRef.current = "";
@@ -1107,10 +1145,7 @@ export default function HtmlCaptureSalePage() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Shift") {
         shiftShortcutEligibleRef.current =
-          !event.repeat &&
-          !event.altKey &&
-          !event.ctrlKey &&
-          !event.metaKey;
+          !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey;
       } else if (event.shiftKey) {
         shiftShortcutEligibleRef.current = false;
       }
@@ -1389,36 +1424,36 @@ export default function HtmlCaptureSalePage() {
       safeTrim(form.customerRuc) ||
       safeTrim(form.customerDoc),
     );
-  const findClientFromForm = useCallback(
-    () => {
-      if (isExistingRoute && loadedRecordId === routeNoteId) {
-        return loadedRecordClient;
-      }
+  const findClientFromForm = useCallback(() => {
+    if (isExistingRoute && loadedRecordId === routeNoteId) {
+      return loadedRecordClient;
+    }
 
-      const code = safeTrim(form.memberCode);
-      const name = safeTrim(form.customerName);
-      const ruc = normalizeDocumentText(form.customerRuc);
+    const code = safeTrim(form.memberCode);
+    const name = safeTrim(form.customerName);
+    const ruc = normalizeDocumentText(form.customerRuc);
 
-      const currentClients = useClientsStore.getState().clients;
-      const index = currentClients === clients ? clientIndex : indexSaleClients(currentClients);
-      const byCode = index.byCode.get(normalizeClientText(code));
-      const rucMatches = index.byRuc.get(ruc);
-      const byRuc = rucMatches?.length === 1 ? rucMatches[0] : null;
-      const byName = index.byName.get(normalizeClientText(name));
-      return byCode ?? byRuc ?? byName ?? null;
-    },
-    [
-      clientIndex,
-      clients,
-      form.customerName,
-      form.customerRuc,
-      form.memberCode,
-      isExistingRoute,
-      loadedRecordClient,
-      loadedRecordId,
-      routeNoteId,
-    ],
-  );
+    const currentClients = useClientsStore.getState().clients;
+    const index =
+      currentClients === clients
+        ? clientIndex
+        : indexSaleClients(currentClients);
+    const byCode = index.byCode.get(normalizeClientText(code));
+    const rucMatches = index.byRuc.get(ruc);
+    const byRuc = rucMatches?.length === 1 ? rucMatches[0] : null;
+    const byName = index.byName.get(normalizeClientText(name));
+    return byCode ?? byRuc ?? byName ?? null;
+  }, [
+    clientIndex,
+    clients,
+    form.customerName,
+    form.customerRuc,
+    form.memberCode,
+    isExistingRoute,
+    loadedRecordClient,
+    loadedRecordId,
+    routeNoteId,
+  ]);
 
   useEffect(() => {
     const clientId = Number(selectedClient?.id ?? 0);
@@ -1642,7 +1677,8 @@ export default function HtmlCaptureSalePage() {
       return;
     }
 
-    const shouldAskFreeSaleReason = !isCapturedSale && !freeSaleReasonAsked && rows.length === 0;
+    const shouldAskFreeSaleReason =
+      !isCapturedSale && !freeSaleReasonAsked && rows.length === 0;
     const addProductToSale = () => {
       setRows((current) => {
         if (quantity !== undefined)
@@ -1796,7 +1832,8 @@ export default function HtmlCaptureSalePage() {
   const handleRowQuantityChange = (code: string, value: string) => {
     if (isReadOnly || capturedProductsLocked || isSaving) return;
     const quantity = value === "" ? Number.NaN : Number(value);
-    if (value !== "" && (!Number.isSafeInteger(quantity) || quantity < 0)) return;
+    if (value !== "" && (!Number.isSafeInteger(quantity) || quantity < 0))
+      return;
     setRows((current) =>
       current.map((row) => (row.code === code ? { ...row, quantity } : row)),
     );
@@ -2209,7 +2246,9 @@ export default function HtmlCaptureSalePage() {
             const lookupClient = lookup?.ok ? lookup.client : null;
             formMethods.setValue(
               "customerName",
-              sanitizeCustomerName(lookupClient?.nombreRazon || data.customerName).trim(),
+              sanitizeCustomerName(
+                lookupClient?.nombreRazon || data.customerName,
+              ).trim(),
               { shouldDirty: true },
             );
             if (lookupClient?.direccionFiscal) {
@@ -2447,7 +2486,9 @@ export default function HtmlCaptureSalePage() {
     const customerName = safeTrim(form.customerName);
     const customerDni = normalizeDocumentText(form.customerDoc);
     const customerRuc = normalizeDocumentText(form.customerRuc);
-    const matchedName = clientIndex.byName.get(normalizeClientText(customerName));
+    const matchedName = clientIndex.byName.get(
+      normalizeClientText(customerName),
+    );
     const matchedDni = clientIndex.byDni.get(customerDni);
     const rucMatches = clientIndex.byRuc.get(customerRuc);
     const matchedRuc = rucMatches?.length === 1 ? rucMatches[0] : null;
@@ -2826,10 +2867,15 @@ export default function HtmlCaptureSalePage() {
       if (!result?.ok || !cdrUrl) {
         const errorResponse = asRecord(result?.response);
         const errorData = asRecord(errorResponse?.data);
-        toast.error(safeTrim(errorData?.mensaje) || "No se pudo recuperar el CDR. Verifica la configuración y el estado de la factura.");
+        toast.error(
+          safeTrim(errorData?.mensaje) ||
+            "No se pudo recuperar el CDR. Verifica la configuración y el estado de la factura.",
+        );
         return;
       }
-      setViewSunatStatus((current) => current ? { ...current, cdrUrl } : current);
+      setViewSunatStatus((current) =>
+        current ? { ...current, cdrUrl } : current,
+      );
       toast.success(safeTrim(result.mensaje) || "CDR recuperado y guardado.");
     } finally {
       setIsRecoveringCdr(false);
@@ -2842,7 +2888,10 @@ export default function HtmlCaptureSalePage() {
       return;
     }
     const blob = await buildTicketBlob(documentNumber, noteId);
-    await downloadBrowserFile(blob, `${documentNumber || `TICKET_${Date.now()}`}.pdf`);
+    await downloadBrowserFile(
+      blob,
+      `${documentNumber || `TICKET_${Date.now()}`}.pdf`,
+    );
   };
 
   const printTicket = async (ticket = lastTicket) => {
@@ -2962,7 +3011,8 @@ export default function HtmlCaptureSalePage() {
       formData.append("rucEmisor", session.companyRuc || "20601070155");
       formData.append("nroComprobante", documentNumber);
       formData.append("nombreCompania", session.companyName || "Mi Empresa");
-      if (companyDistrict) formData.append("nombreSede", `DXN ${companyDistrict.toUpperCase()}`);
+      if (companyDistrict)
+        formData.append("nombreSede", `DXN ${companyDistrict.toUpperCase()}`);
       formData.append(
         "tipoComprobante",
         isInvoice ? "Factura electrónica" : "Boleta electrónica",
@@ -3020,8 +3070,12 @@ export default function HtmlCaptureSalePage() {
   };
 
   useEffect(() => {
-    if (!emailPromptNoteId || loadedRecordId !== emailPromptNoteId ||
-        lastTicket?.noteId !== emailPromptNoteId) return;
+    if (
+      !emailPromptNoteId ||
+      loadedRecordId !== emailPromptNoteId ||
+      lastTicket?.noteId !== emailPromptNoteId
+    )
+      return;
 
     setEmailPromptNoteId(null);
     const recipient = safeTrim(loadedRecordClient?.email);
@@ -3043,7 +3097,15 @@ export default function HtmlCaptureSalePage() {
         await sendTicketEmail();
       },
     });
-  }, [emailPromptNoteId, loadedRecordId, lastTicket, loadedRecordClient, isTicketOutputBlocked, openDialog, sendTicketEmail]);
+  }, [
+    emailPromptNoteId,
+    loadedRecordId,
+    lastTicket,
+    loadedRecordClient,
+    isTicketOutputBlocked,
+    openDialog,
+    sendTicketEmail,
+  ]);
 
   const handleVoidViewedNote = () => {
     if (!lastTicket || isVoidingTicket) return;
@@ -3157,8 +3219,13 @@ export default function HtmlCaptureSalePage() {
       toast.error("Este registro solo se puede visualizar.");
       return;
     }
-    if (canEditCapturedProducts && !capturedSaleTotalMatches(capture!.totalObs!, totals.total)) {
-      toast.error(`El total debe coincidir con OBS: S/ ${money(capture!.totalObs!)}.`);
+    if (
+      canEditCapturedProducts &&
+      !capturedSaleTotalMatches(capture!.totalObs!, totals.total)
+    ) {
+      toast.error(
+        `El total debe coincidir con OBS: S/ ${money(capture!.totalObs!)}.`,
+      );
       return;
     }
     if (rows.some((row) => !row.matched)) {
@@ -3184,7 +3251,11 @@ export default function HtmlCaptureSalePage() {
       toast.error("Completa cantidad y precio de los productos.");
       return;
     }
-    if (rows.some((row) => !Number.isSafeInteger(row.quantity) || row.quantity <= 0)) {
+    if (
+      rows.some(
+        (row) => !Number.isSafeInteger(row.quantity) || row.quantity <= 0,
+      )
+    ) {
       focusSaleField();
       toast.error("Las cantidades deben ser números enteros mayores que cero.");
       return;
@@ -3317,7 +3388,9 @@ export default function HtmlCaptureSalePage() {
         method: "POST",
         data: {
           machineName: requiresMachineSeries ? machineName : undefined,
-          totalObsOriginal: canEditCapturedProducts ? capture?.totalObs : undefined,
+          totalObsOriginal: canEditCapturedProducts
+            ? capture?.totalObs
+            : undefined,
           nota: {
             notaId: 0,
             notaDocu: doc.docu,
@@ -3433,7 +3506,10 @@ export default function HtmlCaptureSalePage() {
       const rejectedInvoice = sunat ? isRejectedSunatResult(sunat) : false;
       const ticket = { documentNumber, noteId: parsed.noteId };
       setLastTicket(ticket);
-      if (!isPagoVariosSale && (doc.docu === "BOLETA" || (doc.docu === "FACTURA" && sunat?.accepted))) {
+      if (
+        !isPagoVariosSale &&
+        (doc.docu === "BOLETA" || (doc.docu === "FACTURA" && sunat?.accepted))
+      ) {
         setEmailPromptNoteId(parsed.noteId);
       }
       if (rejectedInvoice) {
@@ -3570,7 +3646,9 @@ export default function HtmlCaptureSalePage() {
         <p className="text-right text-base font-semibold tabular-nums text-slate-800">
           {money(invoicePointsCancelled ? 0 : totals.pv)}
         </p>
-        {invoicePointsCancelled && <p className="text-xs text-slate-500">Puntos anulados</p>}
+        {invoicePointsCancelled && (
+          <p className="text-xs text-slate-500">Puntos anulados</p>
+        )}
       </div>
       <div className="rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2">
         <p className="text-[10px] font-semibold uppercase text-blue-600">
@@ -3593,9 +3671,10 @@ export default function HtmlCaptureSalePage() {
     <div className="sale-capture-layout mx-auto w-full min-w-0 max-w-[1760px] space-y-4">
       <BlockingSpinner
         show={
-          (!pagoVariosModalOpen &&
-            (loading || loadingClients)) ||
-          isLoadingRecord || isApplyingCapture || isResendingOse
+          (!pagoVariosModalOpen && (loading || loadingClients)) ||
+          isLoadingRecord ||
+          isApplyingCapture ||
+          isResendingOse
         }
         text={
           isResendingOse
@@ -3608,22 +3687,42 @@ export default function HtmlCaptureSalePage() {
         }
       />
       {canReturnToCreditNote && (
-        <nav aria-label="Ruta de navegación" className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
-          <Link to="/accounting/credit-notes" className="text-blue-700 hover:underline">Notas de crédito</Link>
+        <nav
+          aria-label="Ruta de navegación"
+          className="flex flex-wrap items-center gap-2 text-sm text-slate-500"
+        >
+          <Link
+            to="/accounting/credit-notes"
+            className="text-blue-700 hover:underline"
+          >
+            Notas de crédito
+          </Link>
           <span aria-hidden="true">/</span>
-          <Link to={creditNoteReturn!} className="text-blue-700 hover:underline">{creditNoteNavigation?.creditNoteNumber || "Nota de crédito"}</Link>
+          <Link
+            to={creditNoteReturn!}
+            className="text-blue-700 hover:underline"
+          >
+            {creditNoteNavigation?.creditNoteNumber || "Nota de crédito"}
+          </Link>
           <span aria-hidden="true">/</span>
-          <span className="font-medium text-slate-700" aria-current="page">Venta {creditNoteNavigation?.relatedSaleNumber || ""}</span>
+          <span className="font-medium text-slate-700" aria-current="page">
+            Venta {creditNoteNavigation?.relatedSaleNumber || ""}
+          </span>
         </nav>
       )}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         {canReturnToCreditNote ? (
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50" onClick={() => navigate(creditNoteReturn!)}>
+            <button
+              type="button"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50"
+              onClick={() => navigate(creditNoteReturn!)}
+            >
               <ArrowLeft className="h-4 w-4" /> Volver a la nota de crédito
             </button>
             <span className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
-              Fecha: {viewedEmissionDateTimeLabel} · Vendedor: {viewedSeller || "-"}
+              Fecha: {viewedEmissionDateTimeLabel} · Vendedor:{" "}
+              {viewedSeller || "-"}
             </span>
           </div>
         ) : isFromInvoiceDispatch ? (
@@ -3637,7 +3736,8 @@ export default function HtmlCaptureSalePage() {
               Volver
             </button>
             <span className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
-              Fecha: {viewedEmissionDateTimeLabel} · Vendedor: {viewedSeller || "-"}
+              Fecha: {viewedEmissionDateTimeLabel} · Vendedor:{" "}
+              {viewedSeller || "-"}
             </span>
             {isPendingInvoiceDispatch ? (
               <button
@@ -3661,7 +3761,8 @@ export default function HtmlCaptureSalePage() {
               <ArrowLeft className="h-4 w-4" />
             </button>
             <span className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
-              Fecha: {viewedEmissionDateTimeLabel} · Vendedor: {viewedSeller || "-"}
+              Fecha: {viewedEmissionDateTimeLabel} · Vendedor:{" "}
+              {viewedSeller || "-"}
             </span>
           </div>
         ) : null}
@@ -3686,9 +3787,17 @@ export default function HtmlCaptureSalePage() {
               Nuevo
             </button>
           ) : null}
-          {MOSTRAR_RECUPERAR_CDR && isExistingRoute && form.docTypeCode === "01" && viewSunatStatus?.docuId ? (
-            <ButtonComponent variant="outlined" size="small" icon={<FileDown className="h-4 w-4" />}
-              disabled={isRecoveringCdr} onClick={() => void recoverCdr()}>
+          {MOSTRAR_RECUPERAR_CDR &&
+          isExistingRoute &&
+          form.docTypeCode === "01" &&
+          viewSunatStatus?.docuId ? (
+            <ButtonComponent
+              variant="outlined"
+              size="small"
+              icon={<FileDown className="h-4 w-4" />}
+              disabled={isRecoveringCdr}
+              onClick={() => void recoverCdr()}
+            >
               {isRecoveringCdr ? "Recuperando CDR..." : "Recuperar CDR"}
             </ButtonComponent>
           ) : null}
@@ -3878,7 +3987,10 @@ export default function HtmlCaptureSalePage() {
                       }}
                       data-auto-next="true"
                       disabled={
-                        loading || isSaving || isReadOnly || capturedProductsLocked
+                        loading ||
+                        isSaving ||
+                        isReadOnly ||
+                        capturedProductsLocked
                       }
                     />
                     {manualProductSearchFocused &&
@@ -3934,7 +4046,10 @@ export default function HtmlCaptureSalePage() {
                     className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                     onClick={() => void handleAddManualProduct()}
                     disabled={
-                      loading || isSaving || isReadOnly || capturedProductsLocked
+                      loading ||
+                      isSaving ||
+                      isReadOnly ||
+                      capturedProductsLocked
                     }
                   >
                     <Plus className="h-4 w-4" />
@@ -4017,7 +4132,9 @@ export default function HtmlCaptureSalePage() {
                             onFocus={(event) =>
                               moveCaretToEnd(event.currentTarget)
                             }
-                            disabled={isSaving || isReadOnly || capturedProductsLocked}
+                            disabled={
+                              isSaving || isReadOnly || capturedProductsLocked
+                            }
                             className="ml-auto h-8 w-24 rounded-md border border-slate-200 bg-white px-2 text-right text-sm outline-none transition-colors focus:border-slate-400 disabled:bg-slate-50"
                           />
                         </td>
@@ -4034,16 +4151,26 @@ export default function HtmlCaptureSalePage() {
                             onFocus={(event) =>
                               moveCaretToEnd(event.currentTarget)
                             }
-                            disabled={isSaving || isReadOnly || capturedProductsLocked}
+                            disabled={
+                              isSaving || isReadOnly || capturedProductsLocked
+                            }
                             className="ml-auto h-8 w-24 rounded-md border border-slate-200 bg-white px-2 text-right text-sm outline-none transition-colors focus:border-slate-400 read-only:bg-slate-50 read-only:text-slate-500 disabled:bg-slate-50"
                           />
                         </td>
 
                         <td className="px-4 py-2 text-right font-medium text-slate-700">
-                          {money(invoicePointsCancelled ? 0 : row.pv * safeRowNumber(row.quantity))}
+                          {money(
+                            invoicePointsCancelled
+                              ? 0
+                              : row.pv * safeRowNumber(row.quantity),
+                          )}
                         </td>
                         <td className="px-4 py-2 text-right text-slate-500">
-                          {money(invoicePointsCancelled ? 0 : row.sv * safeRowNumber(row.quantity))}
+                          {money(
+                            invoicePointsCancelled
+                              ? 0
+                              : row.sv * safeRowNumber(row.quantity),
+                          )}
                         </td>
                         <td className="px-4 py-2 text-right font-semibold text-slate-800">
                           {money(
@@ -4056,7 +4183,9 @@ export default function HtmlCaptureSalePage() {
                             type="button"
                             className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-red-100 text-red-500 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                             onClick={() => handleRemoveRow(row.code)}
-                            disabled={isSaving || isReadOnly || capturedProductsLocked}
+                            disabled={
+                              isSaving || isReadOnly || capturedProductsLocked
+                            }
                             title="Quitar"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -4076,14 +4205,20 @@ export default function HtmlCaptureSalePage() {
             <span className="font-semibold text-slate-600">
               Items: {integer(rows.length)}
             </span>
-            {isNewRoute && capture && !editarProductosObs && (
-              <span className="text-xs text-amber-700">La edición de productos OBS no está habilitada para esta compañía o no se pudo cargar su configuración. <button type="button" onClick={() => void refreshCompanyConfig()} className="font-semibold underline">Actualizar configuración</button></span>
-            )}
-            {isNewRoute && capture && editarProductosObs && !canEditCapturedProducts && (
-              <span className="text-xs text-amber-700">No se recibió el total de OBS. Actualiza la extensión y vuelve a capturar para modificar productos.</span>
-            )}
+
+            {isNewRoute &&
+              capture &&
+              editarProductosObs &&
+              !canEditCapturedProducts && (
+                <span className="text-xs text-amber-700">
+                  No se recibió el total de OBS. Actualiza la extensión y vuelve
+                  a capturar para modificar productos.
+                </span>
+              )}
             <div className="flex min-w-0 flex-wrap items-center justify-start gap-x-4 gap-y-1 sm:justify-end sm:gap-x-6">
-              {canEditCapturedProducts && <Summary label="Total OBS" value={capture!.totalObs!} />}
+              {canEditCapturedProducts && (
+                <Summary label="Total OBS" value={capture!.totalObs!} />
+              )}
               <Summary label="Sub total" value={totals.subtotal} />
               <Summary label="IGV" value={totals.igv} />
               {totals.discount > 0 && (
