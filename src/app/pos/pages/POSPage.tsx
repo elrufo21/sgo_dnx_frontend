@@ -818,6 +818,7 @@ const POSPage = () => {
                   </div>
                 ) : (
                   <DataTable
+                    viewportFill={false}
                     data={sortedCatalogProducts}
                     columns={productColumns}
                     filterKeys={["codigo", "nombre", "unidadMedida"]}

@@ -11,11 +11,12 @@ type CatalogProps = {
   rows: SaleRow[];
   loading: boolean;
   disabled: boolean;
+  lockedQuantityCodes?: Set<string>;
   search: string;
   onQuantityChange: (product: Product, value: string) => void;
 };
 
-type QuantityContextValue = Pick<CatalogProps, "disabled" | "onQuantityChange"> & {
+type QuantityContextValue = Pick<CatalogProps, "disabled" | "onQuantityChange" | "lockedQuantityCodes"> & {
   quantities: Map<string, number>;
 };
 
@@ -43,7 +44,7 @@ function QuantityCell({ row }: CellContext<Product, unknown>) {
         setDraft(value);
         context.onQuantityChange(product, value);
       }}
-      disabled={context.disabled}
+      disabled={context.disabled || context.lockedQuantityCodes?.has(product.codigo)}
       className="ml-auto h-8 w-24 rounded-md border border-slate-300 bg-white px-2 text-right text-sm text-slate-800 outline-none focus:border-red-400 focus:ring-1 focus:ring-red-100 disabled:bg-slate-50"
     />
   );
@@ -85,6 +86,7 @@ const CatalogResults = memo(function CatalogResults({ index, search, loading }: 
   const filteredProducts = useMemo(() => searchProductCatalog(index, search), [index, search]);
   return (
       <DataTable
+        viewportFill={false}
         columns={columns}
         data={filteredProducts}
         manualFiltering
@@ -99,11 +101,11 @@ const CatalogResults = memo(function CatalogResults({ index, search, loading }: 
   );
 });
 
-export function SaleProductCatalog({ products, rows, loading, disabled, search, onQuantityChange }: CatalogProps) {
+export function SaleProductCatalog({ products, rows, loading, disabled, lockedQuantityCodes, search, onQuantityChange }: CatalogProps) {
   const index = useMemo(() => indexProductCatalog(products), [products]);
   const deferredSearch = useDeferredValue(search);
   const quantities = useMemo(() => new Map(rows.map((row) => [row.code, row.quantity])), [rows]);
-  const context = useMemo(() => ({ quantities, disabled, onQuantityChange }), [quantities, disabled, onQuantityChange]);
+  const context = useMemo(() => ({ quantities, disabled, lockedQuantityCodes, onQuantityChange }), [quantities, disabled, lockedQuantityCodes, onQuantityChange]);
 
   return (
     <QuantityContext.Provider value={context}>

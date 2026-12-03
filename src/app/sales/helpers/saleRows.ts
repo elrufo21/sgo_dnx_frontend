@@ -11,8 +11,12 @@ export type SaleRow = {
   pv: number;
   sv: number;
   matched: boolean;
+  fromObs?: boolean;
   valueUm?: number;
 };
+
+export const isObsQuantityLocked = (isCapturedSale: boolean, row?: SaleRow) =>
+  isCapturedSale && row?.fromObs === true;
 
 export const productToRow = (
   product: Product,

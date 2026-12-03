@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { createElement } from "react";
 import ts from "typescript";
-import { productToRow, setSaleProductQuantity } from "../src/app/sales/helpers/saleRows.ts";
+import { isObsQuantityLocked, productToRow, setSaleProductQuantity } from "../src/app/sales/helpers/saleRows.ts";
 
 const kimono = { id: 27, codigo: "25IAP027", nombre: "DXN KIMONO", preVenta: 168, preCosto: 100, cantidad: 4, pv: 5, sv: 8 };
 const kit = { ...kimono, id: 28, codigo: "PEKIT13", nombre: "KIT PREMIUM", preVenta: 125 };
@@ -60,6 +60,7 @@ const detailCode = ts.transpileModule(`${handlers.join("\n")}\nrenderInput = (ro
 for (const listaProductosTabla of [false, true]) {
   const state = {
     React: { createElement }, NavigableNumberInput: "input", listaProductosTabla,
+    isObsQuantityLocked,
     isReadOnly: false, isCapturedSale: false, capturedProductsLocked: false, isSaving: false,
     rows: [productToRow(kimono, 2), productToRow(kit, 1)],
     setRows(update) { this.rows = update(this.rows); },
@@ -77,6 +78,14 @@ for (const listaProductosTabla of [false, true]) {
     assert.equal(state.rows[0].price, 168);
     assert.equal(state.rows[1].quantity, 1);
   }
+  state.isCapturedSale = true;
+  state.rows = [{ ...state.rows[0], fromObs: true }, state.rows[1]];
+  assert.equal(state.renderInput(state.rows[0]).props.disabled, true);
+  state.renderInput(state.rows[0]).props.onChange("9");
+  assert.equal(state.rows[0].quantity, 3, "La cantidad capturada debe conservarse.");
+  assert.equal(state.renderInput(state.rows[1]).props.disabled, false);
+  state.renderInput(state.rows[1]).props.onChange("4");
+  assert.equal(state.rows[1].quantity, 4, "La cantidad agregada debe poder editarse.");
 }
 console.log("OK: vaciar, salir del campo y volver a escribir conserva el detalle en ambos modos.");
 console.log("OK: cantidades enteras, rechazo de decimales, selección, eliminación, precios existentes y totales.");

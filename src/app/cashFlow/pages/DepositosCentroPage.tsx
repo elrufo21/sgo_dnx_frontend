@@ -1,5 +1,6 @@
 import DataTable from "@/components/DataTable";
 import { TotalsSummary } from "@/components/common/TotalsSummary";
+import { ReceiptImagePreview } from "@/components/common/ReceiptImagePreview";
 import { HookForm } from "@/components/forms/HookForm";
 import { HookFormInput } from "@/components/forms/HookFormInput";
 import { HookFormSelect } from "@/components/forms/HookFormSelect";
@@ -407,11 +408,11 @@ export default function DepositosCentroPage() {
 
   return (
     <div className="space-y-4 p-3 sm:p-4">
-      <div className="grid items-start gap-4 desktop:grid-cols-[minmax(19rem,0.75fr)_minmax(0,1.8fr)]">
+      <div className="grid items-start gap-4 desktop:h-[calc(100dvh-var(--app-shell-header-h)-var(--app-shell-main-py)-var(--app-shell-main-py)-2rem)] desktop:min-h-[28rem] desktop:grid-cols-[minmax(19rem,0.75fr)_minmax(0,1.8fr)] desktop:items-stretch">
         <FormProvider {...form}>
           <form
             onSubmit={form.handleSubmit(save)}
-            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm desktop:min-h-0 desktop:overflow-y-auto"
           >
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-bold text-slate-800">
@@ -497,19 +498,25 @@ export default function DepositosCentroPage() {
                 disabled={!canManage || saving || !!selected}
               />
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              {canManage && (
-                <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                  <ImagePlus className="h-4 w-4" />
-                  {image
-                    ? "Cambiar imagen"
-                    : selected && preview
-                      ? "Reemplazar imagen"
-                      : "Adjuntar imagen"}
+            <div className="flex items-start gap-1">
+              <div className="min-w-0 flex-1">
+                {preview && !imageUnavailable ? (
+                  <ReceiptImagePreview src={preview} onError={() => setImageUnavailable(true)} cover fullWidth />
+                ) : (
+                  <div className="mt-3 flex aspect-square items-center justify-center rounded-lg border border-slate-200 bg-slate-50 p-3 text-center text-sm text-slate-500">
+                    {imageUnavailable && selected?.rutaImagen ? "Imagen de escritorio sin acceso web" : "Sin comprobante"}
+                  </div>
+                )}
+              </div>
+              <div className="mt-3 flex shrink-0 flex-col gap-2">
+                {canManage && (
+                <label className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-700 focus-within:ring-2 focus-within:ring-slate-400 ${saving ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-slate-50"}`}>
+                  <ImagePlus className="h-4 w-4" aria-hidden="true" />
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
-                    className="hidden"
+                    className="sr-only"
+                    aria-label={image ? "Cambiar imagen" : selected && preview ? "Reemplazar imagen" : "Adjuntar imagen"}
                     disabled={saving}
                     onChange={(event) => {
                       const file = event.currentTarget.files?.[0];
@@ -526,33 +533,36 @@ export default function DepositosCentroPage() {
                       setPreview(URL.createObjectURL(file));
                       setImageUnavailable(false);
                     }}
-                  />{" "}
+                  />
                 </label>
-              )}
-              {preview && !imageUnavailable ? (
-                <button
-                  type="button"
-                  onClick={viewImage}
-                  className="text-sm font-semibold text-blue-700 hover:underline"
-                >
-                  Ver comprobante
-                </button>
-              ) : (
-                <span className="text-sm text-slate-500">
-                  {selected?.rutaImagen
-                    ? "Imagen de escritorio sin acceso web"
-                    : "Sin comprobante"}
-                </span>
-              )}
+                )}
+                {preview && !imageUnavailable && (
+                  <button
+                    type="button"
+                    onClick={viewImage}
+                    aria-label="Ver comprobante"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-blue-700 hover:bg-slate-50"
+                  >
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+                {canManage && preview && (
+                  <button
+                    type="button"
+                    aria-label="Limpiar imagen"
+                    disabled={saving}
+                    onClick={() => {
+                      setImage(null);
+                      setPreview("");
+                      setImageUnavailable(false);
+                    }}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-red-600 hover:bg-red-50 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             </div>
-            {preview && !imageUnavailable && (
-              <img
-                src={preview}
-                alt="Vista previa del comprobante"
-                onError={() => setImageUnavailable(true)}
-                className="mt-3 max-h-36 w-full rounded-lg border border-slate-200 object-contain"
-              />
-            )}
             {canManage && (
               <div className="mt-4 flex justify-end gap-2">
                 <button
@@ -583,7 +593,7 @@ export default function DepositosCentroPage() {
           </form>
         </FormProvider>
 
-        <div className="min-w-0">
+        <div className="min-w-0 desktop:min-h-0">
           <FormProvider {...filters}>
             <DataTable
               columns={columns}
@@ -600,6 +610,7 @@ export default function DepositosCentroPage() {
               searchPlaceholder="Buscar depósito..."
               emptyMessage="No hay depósitos para el rango seleccionado."
               initialPageSize={10}
+              fillAvailableHeight
               toolbarLayout="filters-inline"
               renderFilters={
                 <form
@@ -636,12 +647,7 @@ export default function DepositosCentroPage() {
                 </form>
               }
               footerContent={
-                <div className="flex flex-wrap items-end justify-between gap-2 text-sm">
-                  <span>
-                    Depósitos: <b>{rows.length}</b>
-                  </span>
-                  <div className="w-full sm:min-w-0 sm:flex-1"><TotalsSummary items={[{ label: "Total", value: money(total) }]} /></div>
-                </div>
+                <TotalsSummary items={[{ label: "Total", value: money(total) }]} />
               }
             />
           </FormProvider>

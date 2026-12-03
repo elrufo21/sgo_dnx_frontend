@@ -10,6 +10,7 @@ type SaleProductBrowserProps = {
   rows: SaleRow[];
   loading: boolean;
   disabled: boolean;
+  lockedQuantityCodes?: Set<string>;
   autoFocus: boolean;
   visible: boolean;
   searchRef: RefObject<HTMLInputElement | null>;

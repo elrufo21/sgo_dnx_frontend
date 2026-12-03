@@ -5,14 +5,16 @@ import { Layers3, RefreshCw, Save } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 export default function BoletaBatchSettingsPage() {
-  const { boletaPorLote, flagCaptura, listaProductosTabla, loading, saving, fetchConfig, saveConfig, saveListaProductosTabla } =
+  const { boletaPorLote, flagCaptura, listaProductosTabla, editarProductosObs, loading, saving, fetchConfig, saveConfig, saveListaProductosTabla, saveEditarProductosObs } =
     useBoletaBatchConfigStore();
   const [draft, setDraft] = useState<{
     boletaPorLote: boolean;
     flagCaptura: boolean;
   } | null>(null);
   const [draftListaProductosTabla, setDraftListaProductosTabla] = useState<boolean | null>(null);
+  const [draftEditarProductosObs, setDraftEditarProductosObs] = useState<boolean | null>(null);
   const nextListaProductosTabla = draftListaProductosTabla ?? listaProductosTabla;
+  const nextEditarProductosObs = draftEditarProductosObs ?? editarProductosObs;
   const nextValue = draft?.boletaPorLote ?? boletaPorLote;
   const nextFlagCaptura = draft?.flagCaptura ?? flagCaptura;
 
@@ -32,6 +34,7 @@ export default function BoletaBatchSettingsPage() {
   const handleRefresh = useCallback(() => {
     setDraft(null);
     setDraftListaProductosTabla(null);
+    setDraftEditarProductosObs(null);
     void fetchConfig();
   }, [fetchConfig]);
 
@@ -55,6 +58,15 @@ export default function BoletaBatchSettingsPage() {
     toast.success("Vista de productos actualizada. Vuelve a abrir la captura de venta para aplicar el cambio.");
   }, [nextListaProductosTabla, saveListaProductosTabla]);
 
+  const handleSaveEditarProductosObs = useCallback(async () => {
+    if (!await saveEditarProductosObs(nextEditarProductosObs)) {
+      toast.error("No se pudo guardar la configuración de productos OBS.");
+      return;
+    }
+    setDraftEditarProductosObs(null);
+    toast.success("Configuración de productos OBS actualizada.");
+  }, [nextEditarProductosObs, saveEditarProductosObs]);
+
   return (
     <div className="space-y-5 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -77,12 +89,14 @@ export default function BoletaBatchSettingsPage() {
           <p className="mt-2 text-sm font-semibold text-slate-800">{loading ? "Cargando..." : currentLabel}</p>
           <p className="mt-1 text-xs font-medium text-slate-500">{loading ? "" : captureLabel}</p>
           <p className="mt-1 text-xs font-medium text-slate-500">{loading ? "" : listaProductosTabla ? "Catálogo en tabla" : "Catálogo con autocomplete"}</p>
+          <p className="mt-1 text-xs font-medium text-slate-500">{loading ? "" : editarProductosObs ? "Reemplazo de productos OBS habilitado" : "Reemplazo de productos OBS deshabilitado"}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-2">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Próxima configuración</p>
           <p className="mt-2 text-sm font-semibold text-slate-800">{nextLabel}</p>
           <p className="mt-1 text-xs font-medium text-slate-500">{nextCaptureLabel}</p>
           <p className="mt-1 text-xs font-medium text-slate-500">{nextListaProductosTabla ? "Catálogo en tabla" : "Catálogo con autocomplete"}</p>
+          <p className="mt-1 text-xs font-medium text-slate-500">{nextEditarProductosObs ? "Reemplazo de productos OBS habilitado" : "Reemplazo de productos OBS deshabilitado"}</p>
         </div>
       </div>
 
@@ -137,6 +151,21 @@ export default function BoletaBatchSettingsPage() {
             >
               <Save className="h-4 w-4" />
               {saving ? "Guardando..." : "Guardar vista de productos"}
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-6 border-t border-slate-100 pt-5">
+          <p className="text-sm font-semibold text-slate-900">Productos capturados del OBS</p>
+          <p className="mt-1 text-xs text-slate-600">Permite retirar productos capturados y agregar otros antes de confirmar. El total debe coincidir con el OBS.</p>
+          <label className="mt-4 flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-4 py-4">
+            <span className="text-sm font-medium text-slate-800">Permitir reemplazar productos del OBS</span>
+            <input type="checkbox" className="h-5 w-5 accent-[#B23636]" checked={nextEditarProductosObs} disabled={loading || saving} onChange={(event) => setDraftEditarProductosObs(event.target.checked)} />
+          </label>
+          <div className="mt-4 flex justify-end">
+            <button type="button" onClick={handleSaveEditarProductosObs} disabled={loading || saving || nextEditarProductosObs === editarProductosObs} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#B23636] px-4 text-sm font-semibold text-[#B23636] hover:bg-[#B23636]/5 disabled:cursor-not-allowed disabled:opacity-60">
+              <Save className="h-4 w-4" />
+              {saving ? "Guardando..." : "Guardar productos OBS"}
             </button>
           </div>
         </div>

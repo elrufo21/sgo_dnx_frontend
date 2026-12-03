@@ -11,9 +11,11 @@ import { formatDate } from "@/shared/helpers/formatDate";
 import { toast } from "@/shared/ui/toast";
 import { useAuthStore } from "@/app/auth/store/auth.store";
 import { CreditNotePdf } from "../components/CreditNotePdf";
+import { buildCreditNoteQrData, creditNotePdfFilename, type CreditNotePdfInfo } from "../components/creditNotePdfHelpers";
+import { generateTicketQrBase64 } from "@/components/ticketQr";
 import { creditNoteMoney, creditNoteNumber, type CreditNote, type CreditNoteItem } from "../types/creditNoteTypes";
 
-type Detail = { nota: CreditNote; detalles: CreditNoteItem[]; ventaNotaId: number | null };
+type Detail = { nota: CreditNote; detalles: CreditNoteItem[]; ventaNotaId: number | null; pdf?: CreditNotePdfInfo };
 
 function DetailField({ label, value }: { label: string; value: string }) {
   return <div className="min-w-0">
@@ -50,12 +52,12 @@ export default function CreditNoteDetailPage() {
     if (!detail || downloading) return;
     setDownloading(true);
     try {
-      const blob = await pdf(<CreditNotePdf note={detail.nota} items={detail.detalles} company={{
-        name: user?.companyName || user?.companyCommercialName,
-        ruc: user?.companyRuc, address: user?.companySunatAddress,
+      const qr = await generateTicketQrBase64(buildCreditNoteQrData(detail.nota, user?.companyRuc, detail.pdf?.hash), "Q", 4);
+      const blob = await pdf(<CreditNotePdf note={detail.nota} items={detail.detalles} info={detail.pdf} qr={qr} company={{
+        name: user?.companyName, commercialName: detail.pdf?.nombreComercial || user?.companyCommercialName,
+        ruc: user?.companyRuc, address: user?.companySunatAddress, phone: user?.companyPhone,
       }} />).toBlob();
-      const filename = creditNoteNumber(detail.nota).replace(/[^a-zA-Z0-9_-]/g, "_");
-      await downloadBrowserFile(blob, `nota-credito-${filename}.pdf`);
+      await downloadBrowserFile(blob, creditNotePdfFilename(detail.nota, user?.companyRuc));
     } catch {
       toast.error("No se pudo generar el PDF de la nota de crédito.");
     } finally {

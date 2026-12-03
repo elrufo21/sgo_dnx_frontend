@@ -23,6 +23,7 @@ import {
 import { useLocation } from "react-router";
 import { TablePagination } from "@/components/common/TablePagination";
 import SearchInput from "@/components/inputs/SearchInput";
+import { listViewportHeight } from "@/components/common/listViewportHeight";
 import { useDialogStore } from "@/app/store/dialog.store";
 
 declare module "@tanstack/react-table" {
@@ -44,6 +45,8 @@ interface DataTableProps<T extends RowData> {
   renderFilters?: ReactNode;
   toolbarAction?: ReactNode;
   toolbarLayout?: "default" | "filters-top" | "filters-inline";
+  inlineSearchFill?: boolean;
+  inlineSearchMaxWidth?: string;
   isLoading?: boolean;
   emptyMessage?: string;
   searchPlaceholder?: string;
@@ -66,6 +69,7 @@ interface DataTableProps<T extends RowData> {
   renderHeaderFilterCell?: (columnId: string) => ReactNode;
   rowClassName?: string | ((row: T) => string | undefined);
   fillAvailableHeight?: boolean;
+  viewportFill?: boolean;
   isolatedSearch?: boolean;
 }
 
@@ -178,6 +182,8 @@ export default function DataTable<T extends RowData>({
   renderFilters,
   toolbarAction,
   toolbarLayout = "default",
+  inlineSearchFill = false,
+  inlineSearchMaxWidth,
   isLoading = false,
   emptyMessage = "No hay datos para mostrar.",
   searchPlaceholder = "Buscar en la tabla...",
@@ -200,9 +206,42 @@ export default function DataTable<T extends RowData>({
   renderHeaderFilterCell,
   rowClassName,
   fillAvailableHeight = false,
+  viewportFill = true,
   isolatedSearch = false,
 }: DataTableProps<T>) {
   const location = useLocation();
+  const tableSectionRef = useRef<HTMLElement>(null);
+  const [viewportHeight, setViewportHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    const section = tableSectionRef.current;
+    const main = section?.closest<HTMLElement>(".app-main-scroll");
+    if (!section || !main || !viewportFill || fillAvailableHeight || section.closest('[role="dialog"], [aria-modal="true"]')) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!section.isConnected) return;
+        if (section.getClientRects().length === 0) {
+          setViewportHeight(null);
+          return;
+        }
+        const padding = parseFloat(getComputedStyle(main).paddingBottom) || 0;
+        const height = listViewportHeight(main.getBoundingClientRect().bottom, section.getBoundingClientRect().top, main.scrollTop, padding);
+        setViewportHeight((previous) => previous === height ? previous : height);
+      });
+    };
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(main);
+    if (section.parentElement) observer?.observe(section.parentElement);
+    window.addEventListener("resize", measure);
+    measure();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [fillAvailableHeight, viewportFill, location.pathname]);
   const searchScope = useMemo(
     () => resolveSearchScope(location.pathname),
     [location.pathname],
@@ -505,7 +544,7 @@ export default function DataTable<T extends RowData>({
     table.setPageIndex(nextPageIndex);
   };
 
-  const effectiveTableMaxHeight = fillAvailableHeight
+  const effectiveTableMaxHeight = fillAvailableHeight || viewportHeight !== null
     ? undefined
     : footerContent
     ? `min(${tableMaxHeight}, 58vh)`
@@ -537,7 +576,7 @@ export default function DataTable<T extends RowData>({
   ) : null;
 
   return (
-    <section className={`min-w-0 w-full rounded-2xl border border-slate-200 bg-white shadow-[0_12px_30px_-18px_rgba(15,23,42,0.45)] ${fillAvailableHeight ? "flex h-full min-h-0 flex-col" : ""}`}>
+    <section ref={tableSectionRef} style={viewportHeight !== null ? { height: viewportHeight } : undefined} className={`min-w-0 w-full rounded-2xl border border-slate-200 bg-white shadow-[0_12px_30px_-18px_rgba(15,23,42,0.45)] ${fillAvailableHeight ? "flex h-full min-h-0 flex-col" : viewportHeight !== null ? "flex min-h-0 flex-col" : ""}`}>
       <div className="shrink-0 border-b border-slate-200 px-4 py-4 sm:px-5">
         {toolbarLayout === "filters-inline" ? (
           <div className="data-table-inline-toolbar flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto pb-1">
@@ -545,7 +584,7 @@ export default function DataTable<T extends RowData>({
               <div className="shrink-0 [&>div]:!w-auto">{toolbarLeading}</div>
             ) : null}
             {searchControl ? (
-              <div className="min-w-[12rem] flex-1 sm:mr-auto sm:max-w-[50%] [&>div]:!w-full">
+              <div style={inlineSearchMaxWidth ? { maxWidth: inlineSearchMaxWidth } : undefined} className={`min-w-[12rem] flex-1 [&>div]:!w-full ${inlineSearchMaxWidth || inlineSearchFill ? "" : "sm:mr-auto sm:max-w-[50%]"}`}>
                 {searchControl}
               </div>
             ) : null}
@@ -553,7 +592,7 @@ export default function DataTable<T extends RowData>({
               <div className="shrink-0">{toolbarAction}</div>
             ) : null}
             {renderFilters ? (
-              <div className="shrink-0 [&>div]:!w-auto">{renderFilters}</div>
+              <div className={`shrink-0 [&>div]:!w-auto ${inlineSearchMaxWidth ? "sm:ml-auto" : ""}`}>{renderFilters}</div>
             ) : null}
           </div>
         ) : toolbarLayout === "filters-top" ? (
@@ -585,7 +624,7 @@ export default function DataTable<T extends RowData>({
         )}
       </div>
 
-      <div className="space-y-3 px-3 py-3 md:hidden">
+      <div className={`space-y-3 px-3 py-3 md:hidden ${fillAvailableHeight || viewportHeight !== null ? "min-h-0 flex-1 overflow-auto" : ""}`}>
         {isLoading ? (
           <div className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500">
             Cargando registros...
@@ -658,14 +697,14 @@ export default function DataTable<T extends RowData>({
             );
           })
         ) : (
-          <div className="rounded-xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">
+          <div role="status" className="flex h-full min-h-40 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-10 text-center text-base text-slate-500">
             {emptyMessage}
           </div>
         )}
       </div>
 
       <div
-        className={`hidden overflow-auto md:block ${fillAvailableHeight ? "min-h-0 flex-1" : ""}`}
+        className={`hidden overflow-auto md:flex md:flex-col ${fillAvailableHeight || viewportHeight !== null ? "min-h-0 flex-1" : ""}`}
         style={{ maxHeight: effectiveTableMaxHeight }}
       >
         <table className="w-full min-w-[38rem] border-collapse lg:min-w-[44rem]">
@@ -782,18 +821,14 @@ export default function DataTable<T extends RowData>({
                   </tr>
                 );
               })
-            ) : (
-              <tr>
-                <td
-                  colSpan={Math.max(columns.length, 1)}
-                  className="px-4 py-10 text-center text-sm text-slate-500"
-                >
-                  {emptyMessage}
-                </td>
-              </tr>
-            )}
+            ) : null}
           </tbody>
         </table>
+        {!isLoading && visibleRows.length === 0 && (
+          <div role="status" className="sticky left-0 flex min-h-40 w-full flex-1 items-center justify-center px-4 py-10 text-center text-base text-slate-500">
+            {emptyMessage}
+          </div>
+        )}
       </div>
 
       <footer className="shrink-0 border-t border-slate-200 px-4 py-3 text-sm text-slate-600 sm:px-5">

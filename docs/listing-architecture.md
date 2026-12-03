@@ -19,6 +19,10 @@ Renderizar listados (tabla + acciones CRUD) sin crear componentes `*List.tsx` po
 4) **UI/Acciones**: `CrudList` construye las columnas (usa `DataTable`), muestra botón “Nuevo” (`basePath/create`), links de edición (`basePath/:id/edit`) y confirmación de borrado con `useDialogStore` + `toast` al eliminar.
 
 ## Archivos clave
+
+Los listados principales basados en `DataTable` ocupan el espacio restante del panel, incluso sin filas. La tabla o sus tarjetas móviles desplazan los registros y conservan el paginado al pie. El tamaño se recalcula cuando cambia el panel o la ventana. Las tablas integradas en formularios, catálogos y diálogos conservan su propio tamaño; los componentes embebidos pueden indicarlo con `viewportFill={false}`.
+
+Cuando un listado no tiene filas, el mensaje se muestra centrado horizontal y verticalmente en el área disponible; en tablas anchas permanece centrado en la parte visible aunque haya desplazamiento horizontal.
 - `src/app/listing/GenericList.tsx`: consumo del registry y render del CrudList.
 - `src/app/listing/listRegistry.tsx` registra categorías, áreas, proveedores, feriados, clientes y usuarios.
 - `src/app/maintenance/*/*.list.config.ts`: configs de columnas/textos/rutas (ej. `employee.list.config.ts`, `categories.list.config.ts`, `area.list.config.ts`).
@@ -44,7 +48,7 @@ Renderizar listados (tabla + acciones CRUD) sin crear componentes `*List.tsx` po
 - En SIRE compras las columnas dependen de la respuesta del servicio. Se reconocen por el nombre campos como importe, monto, IGV, base imponible, cantidad y tipo de cambio.
 - En `DataTable`, la búsqueda local prepara al buscar el texto normalizado una vez por conjunto de filas y columnas y difiere el filtrado para priorizar la escritura. Conserva la búsqueda por términos, acentos y campos anidados; los datos y claves nuevos reconstruyen el índice. `manualFiltering` conserva la búsqueda remota sin crear el índice ni filtrar la página recibida. No cambia las consultas ni la paginación. Los resultados pueden actualizarse después de la escritura mientras React completa el filtrado.
 - `SearchInput` ocupa el ancho disponible de su contenedor. En los listados, el buscador ocupa como máximo la mitad de la barra en pantallas amplias; en pantallas pequeñas conserva el espacio disponible y la barra acomoda los controles cuando no caben.
-- `IconButtonTooltips` muestra en toda la aplicación la ayuda de botones de icono que tengan `title` o `aria-label`. El texto visible se abrevia cuando la acción es reconocible (por ejemplo, «Buscar», «Excel» o «PDF»); el nombre accesible completo del botón se conserva. Usa un `Popper` de MUI fuera de los contenedores con desplazamiento para evitar recortes; aparece al pasar el mouse o recibir foco y se cierra con Escape. Los botones de icono deben tener un nombre accesible que describa su acción. Los botones con texto visible conservan su presentación habitual.
+- `IconButtonTooltips` muestra ayuda solo en los botones de icono para buscar o exportar a Excel o PDF, con los textos «Buscar», «Excel» y «PDF». Los demás iconos, incluidos los calendarios, no muestran esta ayuda. El nombre accesible completo se conserva. Usa un `Popper` de MUI fuera de los contenedores con desplazamiento para evitar recortes; aparece al pasar el mouse o recibir foco y se cierra con Escape. Los botones de icono deben tener un nombre accesible que describa su acción. Los botones con texto visible conservan su presentación habitual.
 - Personal usa `src/app/maintenance/employees/pages/employeeListPage.tsx`, que conecta `CrudList` con las acciones de mantenimiento y su filtro de estado.
 - Para módulos que requieran lógica adicional en la vista de lista, puede extenderse `useDeps` (por ejemplo, prefiltros) o incorporar props extra en el config y consumirlos en `CrudList`/`GenericList`.
 # Consulta por rangos de fechas

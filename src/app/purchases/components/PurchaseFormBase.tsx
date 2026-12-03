@@ -322,6 +322,7 @@ export default function PurchaseFormBase({
                   </button>
 
                   <DataTable
+                    viewportFill={false}
                     columns={columns}
                     data={cuentasBancarias}
                     onRowClick={(row) => {

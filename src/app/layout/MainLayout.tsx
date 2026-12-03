@@ -1017,7 +1017,7 @@ export default function MainLayout() {
         )}
 
         {/* Navegación */}
-        <nav className="mt-4 flex flex-1 flex-col gap-1 overflow-y-auto px-2 pb-3">
+        <nav className="sidebar-scroll mt-4 flex flex-1 flex-col gap-1 overflow-y-auto px-2 pb-3">
           {renderSidebarItems()}
         </nav>
 
@@ -1060,7 +1060,7 @@ export default function MainLayout() {
           />
         </div>
 
-        <nav className="mt-4 flex flex-1 flex-col gap-1 overflow-y-auto px-2 pb-4">
+        <nav className="sidebar-scroll mt-4 flex flex-1 flex-col gap-1 overflow-y-auto px-2 pb-4">
           {renderSidebarItems(true)}
         </nav>
       </aside>

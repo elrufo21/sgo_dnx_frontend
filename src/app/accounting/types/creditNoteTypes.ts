@@ -21,6 +21,7 @@ export type CreditNoteItem = {
   id: number;
   codigo: string;
   descripcion: string;
+  unidad?: string;
   cantidad: number;
   precio: number;
   importe: number;

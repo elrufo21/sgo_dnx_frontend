@@ -138,7 +138,7 @@ const CashFlowList = () => {
   ] as unknown as ColumnDef<CashFlow, unknown>[];
 
   return (
-    <div className="p-3 sm:p-4">
+    <div className="h-[calc(100dvh-var(--app-shell-header-h)-var(--app-shell-main-py)-var(--app-shell-main-py))] min-h-[28rem] p-3 sm:p-4">
       <DataTable
         columns={columns}
         data={flows}
@@ -154,11 +154,14 @@ const CashFlowList = () => {
         manualFiltering
         totalRows={totalRows}
         initialPageSize={50}
+        fillAvailableHeight
         persistPageSize={false}
         paginationPage={pagination.page}
         paginationPageSize={pagination.pageSize}
         onPaginationChange={(page, pageSize) => setPagination({ page, pageSize })}
         toolbarLayout="filters-inline"
+        inlineSearchFill
+        inlineSearchMaxWidth="36rem"
         renderFilters={
           <LocalizationProvider
             dateAdapter={AdapterDayjs}

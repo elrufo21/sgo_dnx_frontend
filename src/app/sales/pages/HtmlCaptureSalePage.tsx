@@ -63,6 +63,7 @@ import {
 } from "@/app/sales/helpers/capturedSaleTotal";
 import {
   productToRow,
+  isObsQuantityLocked,
   setSaleProductQuantity,
   type SaleRow,
 } from "@/app/sales/helpers/saleRows";
@@ -1676,6 +1677,10 @@ export default function HtmlCaptureSalePage() {
       toast.error("Producto no encontrado.");
       return;
     }
+    if (isObsQuantityLocked(isCapturedSale, rows.find((row) => row.code === product.codigo))) {
+      toast.error("La cantidad del producto capturado del OBS no se puede modificar.");
+      return;
+    }
 
     const shouldAskFreeSaleReason =
       !isCapturedSale && !freeSaleReasonAsked && rows.length === 0;
@@ -1814,6 +1819,7 @@ export default function HtmlCaptureSalePage() {
 
   const handleCatalogQuantityChange = (product: Product, value: string) => {
     if (isReadOnly || capturedProductsLocked || isSaving) return;
+    if (isObsQuantityLocked(isCapturedSale, rows.find((row) => row.code === product.codigo))) return;
     const quantity = value === "" ? 0 : Number(value);
     if (!Number.isSafeInteger(quantity) || quantity < 0) return;
     if (quantity === 0) {
@@ -1831,6 +1837,7 @@ export default function HtmlCaptureSalePage() {
 
   const handleRowQuantityChange = (code: string, value: string) => {
     if (isReadOnly || capturedProductsLocked || isSaving) return;
+    if (isObsQuantityLocked(isCapturedSale, rows.find((row) => row.code === code))) return;
     const quantity = value === "" ? Number.NaN : Number(value);
     if (value !== "" && (!Number.isSafeInteger(quantity) || quantity < 0))
       return;
@@ -2106,7 +2113,7 @@ export default function HtmlCaptureSalePage() {
             .replace(/FACTURA|BOLETA|RUC|DNI|DOCUMENTO|:/gi, " ")
             .match(/\d{8,11}/g) ?? [];
         const docValue = docMatches.at(-1) ?? "";
-        const nextRows = buildRows(data);
+        const nextRows = buildRows(data).map((row) => ({ ...row, fromObs: true }));
         clearManualSaleDraft();
         setCapture(data);
         setIsCashbillSale(true);
@@ -3932,6 +3939,7 @@ export default function HtmlCaptureSalePage() {
               rows={rows}
               loading={loading}
               disabled={isSaving || isReadOnly || capturedProductsLocked}
+              lockedQuantityCodes={new Set(rows.filter((row) => isObsQuantityLocked(isCapturedSale, row)).map((row) => row.code))}
               autoFocus={!isReadOnly && !capturedProductsLocked}
               visible={productTab === "PRODUCTOS"}
               searchRef={manualProductSearchRef}
@@ -3947,7 +3955,7 @@ export default function HtmlCaptureSalePage() {
               onFocusDetailQuantity={() =>
                 document
                   .querySelector<HTMLInputElement>(
-                    '#sale-detail-panel input[aria-label^="Cantidad de "]',
+                    '#sale-detail-panel input[aria-label^="Cantidad de "]:not(:disabled)',
                   )
                   ?.focus({ preventScroll: true })
               }
@@ -4134,7 +4142,7 @@ export default function HtmlCaptureSalePage() {
                               moveCaretToEnd(event.currentTarget)
                             }
                             disabled={
-                              isSaving || isReadOnly || capturedProductsLocked
+                              isSaving || isReadOnly || capturedProductsLocked || isObsQuantityLocked(isCapturedSale, row)
                             }
                             className="ml-auto h-8 w-24 rounded-md border border-slate-200 bg-white px-2 text-right text-sm outline-none transition-colors focus:border-slate-400 disabled:bg-slate-50"
                           />

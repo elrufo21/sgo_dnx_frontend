@@ -2,7 +2,13 @@
 
 El formulario registra depósitos y otros ingresos de los centros, incluyendo el importe, su descripción y el comprobante adjunto.
 
+El comprobante llena el ancho disponible del formulario en un recuadro cuadrado, junto a los iconos del lado derecho; las imágenes rectangulares se recortan solo en esta vista. El icono de vista permite verla completa ampliada; también hay un icono para adjuntar o reemplazar la imagen. Si la imagen no está disponible para la web, se indica en el formulario.
+
+El icono **Limpiar imagen** retira la vista y descarta cualquier archivo seleccionado que aún no se haya guardado. No elimina la imagen ya guardada en el depósito; al volver a seleccionarlo, esta vuelve a mostrarse.
+
 El listado inicia con el rango desde el primer día del mes hasta hoy. Al seleccionar una fecha fin y existir un rango válido, la consulta se ejecuta automáticamente; también se puede usar el botón de búsqueda. Si varias consultas coinciden, se muestran los resultados de la más reciente.
+
+En escritorio, el formulario y la tabla comparten el alto disponible de la pantalla. Cada sección se desplaza cuando su contenido no cabe; el paginado y el total permanecen al pie de la tabla. La cantidad de depósitos se consulta en el paginado, sin un contador adicional.
 
 Al elegir **DEPÓSITO** o **TARJETA**, el foco pasa al número de operación. Al elegir una entidad bancaria, también pasa al número de operación. Al elegir **EFECTIVO** o **YAPE**, pasa a descripción para evitar los campos que no aplican.
 

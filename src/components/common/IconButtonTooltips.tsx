@@ -13,7 +13,7 @@ function iconOnlyButton(target: EventTarget | null): HTMLElement | null {
   return copy.textContent?.trim() ? null : button;
 }
 
-/** Una sola ayuda para los botones de icono, incluso dentro de áreas con scroll. */
+/** Ayudas de búsqueda y exportación, incluso dentro de áreas con scroll. */
 export function IconButtonTooltips() {
   const [active, setActive] = useState<ActiveTooltip | null>(null);
 
@@ -38,14 +38,15 @@ export function IconButtonTooltips() {
       if (next === anchor) {
         if (immediate) {
           window.clearTimeout(timer);
-          setActive({ anchor: next, label: shortIconTooltipLabel(next.getAttribute("aria-label") || originalTitle || "") });
+          const label = shortIconTooltipLabel(next.getAttribute("aria-label") || originalTitle || "");
+          if (label) setActive({ anchor: next, label });
         }
         return;
       }
       const title = next.getAttribute("title");
       const label = shortIconTooltipLabel(next.getAttribute("aria-label") || title || "");
-      if (!label) { close(); return; }
       close();
+      if (!label && title === null) return;
       anchor = next;
       originalTitle = title;
       if (title !== null) {
@@ -55,7 +56,7 @@ export function IconButtonTooltips() {
           addedLabel = true;
         }
       }
-      timer = window.setTimeout(() => { if (anchor === next && next.isConnected) setActive({ anchor: next, label }); }, immediate ? 0 : 400);
+      if (label) timer = window.setTimeout(() => { if (anchor === next && next.isConnected) setActive({ anchor: next, label }); }, immediate ? 0 : 400);
     };
     const onPointerOver = (event: PointerEvent) => { if (event.pointerType !== "touch") show(event.target, false); };
     const onPointerOut = (event: PointerEvent) => {

@@ -1,5 +1,7 @@
 # Navegación del sidebar
 
+Cuando el menú necesita desplazamiento, la barra es delgada y usa colores acordes al fondo oscuro tanto en escritorio como en móvil.
+
 ## Ventas
 
 El módulo **Reportes** del sidebar abre el acceso al reporte anual de ventas y al reporte de productos. Ambos conservan el permiso `VENTAS.VER`; su propósito y uso están en `reportes.md`.

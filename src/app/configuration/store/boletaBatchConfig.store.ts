@@ -19,6 +19,7 @@ interface BoletaBatchConfigState {
   fetchConfig: () => Promise<void>;
   saveConfig: (boletaPorLote: boolean, flagCaptura: boolean) => Promise<boolean>;
   saveListaProductosTabla: (listaProductosTabla: boolean) => Promise<boolean>;
+  saveEditarProductosObs: (editarProductosObs: boolean) => Promise<boolean>;
   saveCajaConfig: (flagCaja: boolean, correosAdmin: string, diasMaxDep: number, flagAsistencia: boolean) => Promise<boolean>;
 }
 
@@ -381,6 +382,30 @@ export const useBoletaBatchConfigStore = create<BoletaBatchConfigState>(
         return true;
       } catch (error) {
         console.error("Error guardando configuración de lista de productos", error);
+        set({ saving: false });
+        return false;
+      }
+    },
+
+    saveEditarProductosObs: async (editarProductosObs) => {
+      const companyId = resolveCompanyId();
+      set({ saving: true });
+      try {
+        const response = await apiRequest<unknown>({
+          url: buildApiUrl(`/Compania/${companyId}/editar-productos-obs`),
+          method: "PATCH",
+          data: { editarProductosObs },
+          fallback: null,
+        });
+        if (!resolveResponseOk(response)) {
+          set({ saving: false });
+          return false;
+        }
+        const record = asRecord(response);
+        set({ editarProductosObs: normalizeBooleanFlag(record?.editarProductosObs ?? record?.EditarProductosObs ?? editarProductosObs), saving: false });
+        return true;
+      } catch (error) {
+        console.error("Error guardando configuración de productos OBS", error);
         set({ saving: false });
         return false;
       }
