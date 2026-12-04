@@ -150,7 +150,7 @@ export default function BoletaBatchSettingsPage() {
               className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#B23636] px-4 text-sm font-semibold text-[#B23636] hover:bg-[#B23636]/5 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Save className="h-4 w-4" />
-              {saving ? "Guardando..." : "Guardar vista de productos"}
+              {saving ? "Guardando..." : "Guardar"}
             </button>
           </div>
         </div>
@@ -165,7 +165,7 @@ export default function BoletaBatchSettingsPage() {
           <div className="mt-4 flex justify-end">
             <button type="button" onClick={handleSaveEditarProductosObs} disabled={loading || saving || nextEditarProductosObs === editarProductosObs} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#B23636] px-4 text-sm font-semibold text-[#B23636] hover:bg-[#B23636]/5 disabled:cursor-not-allowed disabled:opacity-60">
               <Save className="h-4 w-4" />
-              {saving ? "Guardando..." : "Guardar productos OBS"}
+              {saving ? "Guardando..." : "Guardar"}
             </button>
           </div>
         </div>
@@ -173,7 +173,7 @@ export default function BoletaBatchSettingsPage() {
         <div className="mt-6 flex justify-end">
           <button type="button" onClick={handleSave} disabled={loading || saving || !hasChanges} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#B23636] px-4 text-sm font-semibold text-white hover:bg-[#9f2e2e] disabled:cursor-not-allowed disabled:opacity-60">
             <Save className="h-4 w-4" />
-            {saving ? "Guardando..." : "Guardar configuración"}
+            {saving ? "Guardando..." : "Guardar"}
           </button>
         </div>
       </div>

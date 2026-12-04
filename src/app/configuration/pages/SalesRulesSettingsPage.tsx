@@ -87,7 +87,7 @@ export default function SalesRulesSettingsPage() {
         </section>
         <div className="flex justify-end">
           <button type="submit" disabled={loading || saving} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#B23636] px-4 text-sm font-semibold text-white hover:bg-[#9f2e2e] disabled:cursor-not-allowed disabled:opacity-60">
-            <Save className="h-4 w-4" />{saving ? "Guardando..." : "Guardar configuración"}
+            <Save className="h-4 w-4" />{saving ? "Guardando..." : "Guardar"}
           </button>
         </div>
       </HookForm>

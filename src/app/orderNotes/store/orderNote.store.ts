@@ -15,6 +15,7 @@ interface OrderNoteState {
   loading: boolean;
   viewedOrderNoteId: number | null;
   setViewedOrderNoteId: (noteId: number | null) => void;
+  hasCachedNotes: (params: FetchOrderNotesParams) => boolean;
   fetchNotes: (params?: FetchOrderNotesParams, refresh?: boolean) => Promise<void>;
   deleteNote: (
     noteId: number | string,
@@ -23,13 +24,15 @@ interface OrderNoteState {
 }
 
 const inFlightNotesRequests = new Map<string, Promise<void>>();
+let cachedNotesRequestKey: string | null = null;
 const getNotesRequestUserKey = () => {
   if (typeof window === "undefined") return "server";
   try {
     const session = JSON.parse(
       window.localStorage.getItem("sgo.auth.session") ?? "null",
-    ) as { userId?: unknown; id?: unknown; username?: unknown } | null;
-    return String(session?.userId ?? session?.id ?? session?.username ?? "anonymous");
+    ) as { user?: { id?: unknown; companyId?: unknown }; token?: unknown } | null;
+    if (!session?.user?.id || !session.user.companyId || !session.token) return "";
+    return `${session.user.id}|${session.user.companyId}|${session.token}`;
   } catch {
     return "anonymous";
   }
@@ -353,11 +356,16 @@ export const useOrderNoteStore = create<OrderNoteState>((set, get) => ({
   loading: false,
   viewedOrderNoteId: null,
   setViewedOrderNoteId: (noteId) => set({ viewedOrderNoteId: noteId }),
+  hasCachedNotes: (params) => {
+    const userKey = getNotesRequestUserKey();
+    return Boolean(userKey && cachedNotesRequestKey === `${userKey}|${params.fechaInicio}|${params.fechaFin}`);
+  },
   fetchNotes: (params, refresh = false) => {
     const today = getLocalDateISO();
     const fechaInicio = String(params?.fechaInicio ?? "").trim() || today;
     const fechaFin = String(params?.fechaFin ?? "").trim() || today;
-    const requestKey = `${getNotesRequestUserKey()}|${fechaInicio}|${fechaFin}`;
+    const userKey = getNotesRequestUserKey();
+    const requestKey = `${userKey}|${fechaInicio}|${fechaFin}`;
     const pendingRequest = inFlightNotesRequests.get(requestKey);
     if (pendingRequest) {
       return refresh
@@ -385,6 +393,8 @@ export const useOrderNoteStore = create<OrderNoteState>((set, get) => ({
         }
 
         const { rows, total } = parseOrderNotesResponse(response);
+        if (getNotesRequestUserKey() !== userKey) return;
+        cachedNotesRequestKey = userKey ? requestKey : null;
         set({ notes: rows, totalNotes: total });
       } catch (error) {
         console.error("Error al listar notas de pedido", error);

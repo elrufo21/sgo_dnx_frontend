@@ -230,7 +230,7 @@ export default function PermissionsSettingsPage({ mode = "area" }: { mode?: "are
         <div className="flex justify-end border-t border-slate-200 px-4 py-4 sm:px-6">
           <button type="button" onClick={() => void saveProfile()} disabled={!selectedAreaId || (!isAreaProfile && !selectedUserId) || loadingProfile || saving || !!profileError} className="inline-flex items-center gap-2 rounded-lg bg-[#B23636] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#932b2b] disabled:cursor-not-allowed disabled:opacity-60">
             <Save className="h-4 w-4" />
-            {saving ? "Guardando..." : "Guardar permisos"}
+            {saving ? "Guardando..." : "Guardar"}
           </button>
         </div>
       </section>

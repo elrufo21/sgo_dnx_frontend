@@ -646,6 +646,12 @@ export default function HtmlCaptureSalePage() {
   const isReadOnly = isExistingRoute;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const externalCaptureKeyRef = useRef("");
+  const orderNotesChangedRef = useRef(false);
+  useEffect(() => {
+    const markChanged = () => { orderNotesChangedRef.current = true; };
+    window.addEventListener("sgo:pago-varios-updated", markChanged);
+    return () => window.removeEventListener("sgo:pago-varios-updated", markChanged);
+  }, []);
   const appliedCaptureKeyRef = useRef("");
   const manualSaleDraftRestoredRef = useRef(false);
   const draftPersistenceEnabledRef = useRef(true);
@@ -2828,6 +2834,7 @@ export default function HtmlCaptureSalePage() {
         }
       }
 
+      orderNotesChangedRef.current = true;
       const response = await apiRequest<Record<string, unknown>, unknown, null>(
         {
           url: buildApiUrl(`/Nota/documentos/${docuId}/reenviar-ose`),
@@ -2865,6 +2872,7 @@ export default function HtmlCaptureSalePage() {
     if (!docuId || isRecoveringCdr) return;
     setIsRecoveringCdr(true);
     try {
+      orderNotesChangedRef.current = true;
       const response = await apiRequest<Record<string, unknown>>({
         url: buildApiUrl(`/Nota/documentos/${docuId}/recuperar-cdr`),
         method: "POST",
@@ -3137,6 +3145,7 @@ export default function HtmlCaptureSalePage() {
       onConfirm: async () => {
         setIsVoidingTicket(true);
         try {
+          orderNotesChangedRef.current = true;
           const result = await apiRequest<
             Record<string, unknown>,
             unknown,
@@ -3763,7 +3772,7 @@ export default function HtmlCaptureSalePage() {
             <button
               type="button"
               className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50"
-              onClick={() => navigate("/sales/order_notes")}
+              onClick={() => navigate("/sales/order_notes", { state: { reuseOrderNotes: !orderNotesChangedRef.current } })}
               aria-label="Volver a notas de pedido"
             >
               <ArrowLeft className="h-4 w-4" />

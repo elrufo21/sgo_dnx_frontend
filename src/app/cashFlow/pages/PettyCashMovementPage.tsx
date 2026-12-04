@@ -3,12 +3,13 @@ import { resolveMediaUrl } from "@/shared/helpers/resolveMediaUrl";
 import { HookFormInput } from "@/components/forms/HookFormInput";
 import { TotalsSummary } from "@/components/common/TotalsSummary";
 import { ReceiptImagePreview } from "@/components/common/ReceiptImagePreview";
+import { ReceiptImagePicker } from "@/components/common/ReceiptImagePicker";
 import { HookFormSelect } from "@/components/forms/HookFormSelect";
 import { apiRequest } from "@/shared/helpers/apiRequest";
 import { toast } from "@/shared/ui/toast";
 import { useDialogStore } from "@/app/store/dialog.store";
 import { useAuthStore } from "@/app/auth/store/auth.store";
-import { Eye, ImagePlus, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
+import { Eye, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
@@ -174,17 +175,15 @@ export default function PettyCashMovementPage() {
   );
 
   const viewedMovement = movements.find((item) => item.id === viewingId);
-  const canAttachImage =
-    viewing &&
-    viewedMovement !== undefined &&
-    !viewedMovement.rutaImagen.trim();
+  const canAttachImage = viewing && viewedMovement !== undefined;
 
   const attachImage = async () => {
-    if (viewingId === null || !imageFile || viewedMovement?.rutaImagen.trim()) return;
+    if (viewingId === null || !imageFile || !viewedMovement) return;
 
     const data = new FormData();
     data.append("usuarioId", String(userId));
     data.append("imagen", imageFile);
+    data.append("rutaImagenActual", viewedMovement.rutaImagen);
     setSaving(true);
     try {
       const result = await apiRequest<
@@ -444,27 +443,17 @@ export default function PettyCashMovementPage() {
                 </div>
                 <div className="mt-3 flex shrink-0 flex-col gap-2">
                   {(!viewing || canAttachImage) && (
-                    <label className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-700 focus-within:ring-2 focus-within:ring-slate-400 ${!cajaId || saving ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-slate-50"}`}>
-                      <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="sr-only"
-                        aria-label={imageFile ? "Cambiar imagen" : "Adjuntar imagen"}
+                    <ReceiptImagePicker
+                        label={imageFile ? "Cambiar imagen" : "Adjuntar imagen"}
                         disabled={!cajaId || saving || (viewing && !viewingId)}
-                        onChange={(event) => {
-                          const input = event.currentTarget;
-                          const file = input.files?.[0];
-                          input.value = "";
-                          if (!file) return;
+                        onSelect={(file) => {
                           if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024)
                             return toast.error("Selecciona una imagen JPG, PNG o WEBP de hasta 5 MB.");
                           setImageFile(file);
                           setImagePreview(URL.createObjectURL(file));
                           setImageUnavailable(false);
                         }}
-                      />
-                    </label>
+                    />
                   )}
                   {imagePreview && !imageUnavailable && (
                     <button type="button" aria-label="Ver comprobante" onClick={() => openDialog({

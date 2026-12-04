@@ -1167,7 +1167,7 @@ export default function ProductFormBase({
         ? `Unidad alternativa de ${nombreProducto}`
         : "Configurar contenido por unidad principal",
       content: <OtherUnitDialogContent />,
-      confirmText: "Guardar unidad",
+      confirmText: "Guardar",
       cancelText: "Cancelar",
       onConfirm: (data) => confirmOtherUnit(data),
       onCancel: handleOtherUnitDialogCancel,

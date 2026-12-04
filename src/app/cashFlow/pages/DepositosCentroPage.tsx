@@ -1,6 +1,7 @@
 import DataTable from "@/components/DataTable";
 import { TotalsSummary } from "@/components/common/TotalsSummary";
 import { ReceiptImagePreview } from "@/components/common/ReceiptImagePreview";
+import { ReceiptImagePicker } from "@/components/common/ReceiptImagePicker";
 import { HookForm } from "@/components/forms/HookForm";
 import { HookFormInput } from "@/components/forms/HookFormInput";
 import { HookFormSelect } from "@/components/forms/HookFormSelect";
@@ -12,7 +13,7 @@ import { toast } from "@/shared/ui/toast";
 import { useDialogStore } from "@/app/store/dialog.store";
 import { useAuthStore } from "@/app/auth/store/auth.store";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Eye, ImagePlus, Plus, Save, Search, Trash2, X } from "lucide-react";
+import { Eye, Plus, Save, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Deposito = {
@@ -371,18 +372,6 @@ export default function DepositosCentroPage() {
         header: "Acciones",
         cell: ({ row }) => (
           <div className="flex justify-end gap-1">
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                selectRow(row.original);
-              }}
-              className="rounded-md p-2 text-slate-600 hover:bg-slate-100"
-              title="Ver depósito"
-              aria-label="Ver depósito"
-            >
-              <Eye className="h-4 w-4" />
-            </button>
             {canManage && (
               <button
                 type="button"
@@ -420,16 +409,6 @@ export default function DepositosCentroPage() {
                   ? `Detalle del depósito #${selected.id}`
                   : "Nuevo depósito"}
               </h2>
-              {selected && (
-                <button
-                  type="button"
-                  onClick={clear}
-                  className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
-                  aria-label="Cerrar detalle"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
             </div>
             {selected && (
               <p className="mb-3 text-xs text-slate-500">
@@ -510,18 +489,10 @@ export default function DepositosCentroPage() {
               </div>
               <div className="mt-3 flex shrink-0 flex-col gap-2">
                 {canManage && (
-                <label className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-700 focus-within:ring-2 focus-within:ring-slate-400 ${saving ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-slate-50"}`}>
-                  <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="sr-only"
-                    aria-label={image ? "Cambiar imagen" : selected && preview ? "Reemplazar imagen" : "Adjuntar imagen"}
+                <ReceiptImagePicker
+                    label={image ? "Cambiar imagen" : selected && preview ? "Reemplazar imagen" : "Adjuntar imagen"}
                     disabled={saving}
-                    onChange={(event) => {
-                      const file = event.currentTarget.files?.[0];
-                      event.currentTarget.value = "";
-                      if (!file) return;
+                    onSelect={(file) => {
                       if (
                         !/^image\/(jpeg|png|webp)$/.test(file.type) ||
                         file.size > 5 * 1024 * 1024
@@ -533,8 +504,7 @@ export default function DepositosCentroPage() {
                       setPreview(URL.createObjectURL(file));
                       setImageUnavailable(false);
                     }}
-                  />
-                </label>
+                />
                 )}
                 {preview && !imageUnavailable && (
                   <button
@@ -563,7 +533,7 @@ export default function DepositosCentroPage() {
                 )}
               </div>
             </div>
-            {canManage && (
+            {(canManage || selected) && (
               <div className="mt-4 flex justify-end gap-2">
                 <button
                   type="button"
@@ -574,18 +544,14 @@ export default function DepositosCentroPage() {
                   <Plus className="h-4 w-4" />
                   Nuevo
                 </button>
-                {(!selected || image) && (
+                {canManage && (!selected || image) && (
                   <button
                     type="submit"
                     disabled={saving}
                     className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#B23636] px-4 text-sm font-semibold text-white hover:bg-[#96312a] disabled:opacity-50"
                   >
                     <Save className="h-4 w-4" />
-                    {saving
-                      ? "Guardando..."
-                      : selected
-                        ? "Guardar comprobante"
-                        : "Guardar"}
+                    {saving ? "Guardando..." : "Guardar"}
                   </button>
                 )}
               </div>

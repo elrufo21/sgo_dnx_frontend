@@ -258,8 +258,10 @@ const OrderNotesList = () => {
   }, [resetRangeFromMainLayout]);
 
   useEffect(() => {
+    const reuse = (state as { reuseOrderNotes?: boolean } | null)?.reuseOrderNotes === true;
+    if (reuse && useOrderNoteStore.getState().hasCachedNotes({ fechaInicio: fechaInicioRef.current, fechaFin: fechaFinRef.current })) return;
     requestNotesByRange(fechaInicioRef.current, fechaFinRef.current);
-  }, [requestNotesByRange]);
+  }, [requestNotesByRange, state]);
 
   useEffect(() => {
     const refreshNotes = () => {
@@ -269,7 +271,11 @@ const OrderNotesList = () => {
       }
     };
     window.addEventListener("sgo:pago-varios-updated", refreshNotes);
-    return () => window.removeEventListener("sgo:pago-varios-updated", refreshNotes);
+    window.addEventListener("sgo:order-notes-menu-refresh", refreshNotes);
+    return () => {
+      window.removeEventListener("sgo:pago-varios-updated", refreshNotes);
+      window.removeEventListener("sgo:order-notes-menu-refresh", refreshNotes);
+    };
   }, [fetchNotes]);
 
   useEffect(() => {

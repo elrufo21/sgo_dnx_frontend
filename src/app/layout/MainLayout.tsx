@@ -1,26 +1,11 @@
 import { Outlet, Link, useLocation, useNavigate } from "react-router";
 import {
-  UserCheck,
   Menu,
   X,
-  Settings2,
-  SlidersHorizontal,
-  StoreIcon,
   ChevronDown,
-  CopySlashIcon,
-  Landmark,
-  ReceiptText,
-  FileInput,
+  ChevronRight,
   Bell,
-  TableProperties,
-  WalletCards,
-  Printer,
   Truck,
-  BarChart3,
-  PackageSearch,
-  ClipboardCheck,
-  Warehouse,
-  FileOutput,
 } from "lucide-react";
 import {
   useCallback,
@@ -28,7 +13,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import { buildApiUrl } from "@/shared/config/api";
 import { apiRequest } from "@/shared/helpers/apiRequest";
@@ -68,13 +52,11 @@ const dateDayNumber = (date: Date) =>
 type NavLinkItem = {
   label: string;
   to: string;
-  icon: ReactNode;
   state?: Record<string, boolean>;
 };
 type NavGroupItem = {
   label: string;
   id: string;
-  icon: ReactNode;
   children: NavLinkItem[];
 };
 type NavItem = NavLinkItem | NavGroupItem;
@@ -472,7 +454,7 @@ export default function MainLayout() {
             />
           </div>
         ),
-        confirmText: "Guardar contraseña",
+        confirmText: "Guardar",
         cancelText: "Cerrar sesión",
         maxWidth: "sm",
         fullWidth: true,
@@ -644,24 +626,20 @@ export default function MainLayout() {
     const caja: NavGroupItem = {
       label: "Caja",
       id: "caja",
-      icon: <WalletCards size={18} />,
       children: [
         {
           label: "Control de flujo de caja",
           to: "/cash_flow_control",
-          icon: <StoreIcon />,
           state: { resetSearchFilter: true },
         },
         {
           label: "Caja Chica",
           to: "/petty-cash-movements",
-          icon: <WalletCards size={18} />,
           state: { resetSearchFilter: true },
         },
         {
           label: "Extraer Ventas OBS",
           to: "/sales/obs_capture",
-          icon: <TableProperties size={18} />,
           state: { resetSearchFilter: true },
         },
         ...(flagCaja
@@ -669,7 +647,6 @@ export default function MainLayout() {
               {
                 label: "Generar informe final",
                 to: "/cash-final-report",
-                icon: <Printer size={18} />,
                 state: { resetSearchFilter: true },
               },
             ]
@@ -677,68 +654,56 @@ export default function MainLayout() {
         {
           label: "Depósitos centros",
           to: "/depositos-centro",
-          icon: <Landmark size={18} />,
           state: { resetSearchFilter: true },
         },
         {
           label: "Ingresos y salidas generales",
           to: "/cash-general-movements",
-          icon: <ReceiptText size={18} />,
         },
       ],
     };
     const reportes: NavGroupItem = {
       label: "Reportes",
       id: "reportes",
-      icon: <TableProperties size={18} />,
       children: [
         {
           label: "Reporte de ventas",
           to: "/reports/sales",
-          icon: <BarChart3 size={18} />,
         },
         {
           label: "Ventas que no se capturaron",
           to: "/reports/uncaptured-sales",
-          icon: <TableProperties size={18} />,
         },
         {
           label: "Reporte de productos",
           to: "/reports/products",
-          icon: <PackageSearch size={18} />,
         },
         {
           label: "Ventas vs. Compras",
           to: "/reports/sales-vs-purchases",
-          icon: <BarChart3 size={18} />,
         },
 
         {
           label: "Reporte de asistencia Web",
           to: "/reports/attendance",
-          icon: <ClipboardCheck size={18} />,
         },
       ],
     };
     const logistica: NavGroupItem = {
       label: "Logística",
       id: "logistica",
-      icon: <Warehouse size={18} />,
       children: [
         {
           label: "Apertura y cierre de almacén",
           to: "/warehouse",
-          icon: <StoreIcon size={18} />,
         },
         {
           label: "Guía de salida",
           to: "/logistica/guia-salida",
-          icon: <FileOutput size={18} />,
         },
         {
           label: "Guía de ingreso",
           to: "/logistica/guia-ingreso",
-          icon: <FileInput size={18} />,
         },
       ],
     };
@@ -746,19 +711,16 @@ export default function MainLayout() {
       /*  {
         label: "Ventas",
         to: "/sales/pos",
-        icon: <DollarSign size={18} />,
       },
       */ {
         label: "Ventas",
         to: "/sales/html_capture/new",
-        icon: <FileInput size={18} />,
         state: { resetSearchFilter: true },
       },
 
       {
         label: "Lista de ventas ",
         to: "/sales/order_notes",
-        icon: <CopySlashIcon size={18} />,
         state: { resetOrderNotesFilters: true, resetSearchFilter: true },
       },
 
@@ -766,13 +728,11 @@ export default function MainLayout() {
       {
         label: "Contabilidad",
         to: "/accounting",
-        icon: <Landmark size={18} />,
         state: { resetSearchFilter: true },
       },
       {
         label: "Cliente",
         to: "/customers",
-        icon: <UserCheck size={18} />,
         state: { resetSearchFilter: true },
       },
       logistica,
@@ -780,32 +740,27 @@ export default function MainLayout() {
       {
         label: "Facturas servicio",
         to: "/service-invoices",
-        icon: <ReceiptText size={18} />,
         state: { resetSearchFilter: true },
       },
       reportes,
       {
         label: "Resumen PVS",
         to: "/reports/pvs",
-        icon: <BarChart3 size={18} />,
       },
       {
         label: "Compras",
         to: "/shopping",
-        icon: <CopySlashIcon size={18} />,
         state: { resetSearchFilter: true },
       },
 
       {
         label: "Mantenimiento",
         to: "/maintenance",
-        icon: <Settings2 />,
         state: { resetSearchFilter: true },
       },
       {
         label: "Configuración",
         to: "/configuration",
-        icon: <SlidersHorizontal size={18} />,
         state: { resetSearchFilter: true },
       },
     ];
@@ -915,9 +870,16 @@ export default function MainLayout() {
             : "text-slate-200 hover:bg-slate-700/70 hover:text-white"
         }`}
         title={!open && !alwaysShowLabel ? item.label : undefined}
-        onClick={() => setMobileOpen(false)}
+        aria-label={item.label}
+        onClick={(event) => {
+          setMobileOpen(false);
+          if (item.to === "/sales/order_notes" && pathname === item.to) {
+            event.preventDefault();
+            window.dispatchEvent(new Event("sgo:order-notes-menu-refresh"));
+          }
+        }}
       >
-        {item.icon}
+        <ChevronRight size={16} className="shrink-0" aria-hidden="true" />
         {(open || alwaysShowLabel) && (
           <span className="truncate">{item.label}</span>
         )}
@@ -951,16 +913,11 @@ export default function MainLayout() {
             }}
             className={`group flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ${!open && !alwaysShowLabel ? "justify-center" : "justify-start"} ${active ? "bg-slate-700 text-white shadow-sm" : "text-slate-200 hover:bg-slate-700/70 hover:text-white"}`}
             title={!open && !alwaysShowLabel ? item.label : undefined}
+            aria-label={item.label}
           >
-            {item.icon}
+            <ChevronDown size={16} className="shrink-0" aria-hidden="true" />
             {(open || alwaysShowLabel) && (
-              <>
-                <span className="flex-1 truncate text-left">{item.label}</span>
-                <ChevronDown
-                  size={16}
-                  className={`transition-transform ${expanded ? "rotate-180" : ""}`}
-                />
-              </>
+              <span className="flex-1 truncate text-left">{item.label}</span>
             )}
           </button>
           {expanded && (open || alwaysShowLabel) && (

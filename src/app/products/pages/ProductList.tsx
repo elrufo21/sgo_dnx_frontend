@@ -146,7 +146,7 @@ const ProductList = () => {
         fullWidth: true,
         hideCancelButton: true,
         cancelText: "Cerrar",
-        confirmText: "Guardar en BD",
+        confirmText: "Guardar",
         onConfirm: async () => {
           const resultado = await apiRequest<
             GuardarListaPreciosPdfRespuesta,
