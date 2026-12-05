@@ -1,3 +1,4 @@
+import { ticketEmissionFromSale } from "@/app/sales/helpers/ticketEmission";
 import { areInvoicePointsCancelled } from "@/app/sales/helpers/invoicePoints";
 import { downloadBrowserFile } from "@/shared/helpers/downloadBrowserFile";
 import { pdf } from "@react-pdf/renderer";
@@ -127,7 +128,7 @@ type SaleForm = {
   memberCode: string;
   transactionNumber: string;
 };
-type LastTicket = { documentNumber: string; noteId: number } | null;
+type LastTicket = { documentNumber: string; noteId: number; emissionDateTime: string } | null;
 type Correlative = {
   numero: string;
   nroComprobante: string;
@@ -1038,6 +1039,7 @@ export default function HtmlCaptureSalePage() {
         setLastTicket({
           documentNumber: [serie, numero].filter(Boolean).join("-"),
           noteId: routeNoteId,
+          emissionDateTime: safeTrim(nota.notaFecha ?? nota.NotaFecha),
         });
         setLoadedRecordId(routeNoteId);
       } catch (error) {
@@ -2646,7 +2648,8 @@ export default function HtmlCaptureSalePage() {
   const renderTicketDocument = (
     documentNumber: string,
     noteId: number,
-    preGeneratedQrBase64?: string,
+    preGeneratedQrBase64: string,
+    emission: NonNullable<ReturnType<typeof ticketEmissionFromSale>>,
   ) => (
     <TicketDocument
       clientName={form.customerName || "VARIOS"}
@@ -2674,6 +2677,9 @@ export default function HtmlCaptureSalePage() {
       }}
       documentNumber={documentNumber}
       noteId={noteId}
+      emissionDate={emission.date}
+      emissionDateTime={emission.dateTime}
+      emissionDateISO={emission.dateISO}
       companyName={session.companyName}
       companyRuc={session.companyRuc}
       companyAddress={session.companyAddress}
@@ -2692,7 +2698,9 @@ export default function HtmlCaptureSalePage() {
     />
   );
 
-  const buildTicketBlob = async (documentNumber: string, noteId: number) => {
+  const buildTicketBlob = async (documentNumber: string, noteId: number, emissionDateTime: string) => {
+    const emission = ticketEmissionFromSale(emissionDateTime);
+    if (!emission) throw new Error("No está disponible la fecha y hora originales de la venta; no se puede generar el ticket.");
     const qrClientDoc =
       form.docTypeCode === "01"
         ? safeTrim(form.customerRuc)
@@ -2705,13 +2713,13 @@ export default function HtmlCaptureSalePage() {
       documentNumber,
       totals.igv.toFixed(2),
       totals.total.toFixed(2),
-      localDate(),
+      emission.dateISO,
       form.docTypeCode === "01" ? "06" : "01",
       qrClientDoc || (form.docTypeCode === "01" ? "00000000000" : "00000000"),
     ].join("|");
     const preGeneratedQrBase64 = await generateTicketQrBase64(qrData);
     return await pdf(
-      renderTicketDocument(documentNumber, noteId, preGeneratedQrBase64),
+      renderTicketDocument(documentNumber, noteId, preGeneratedQrBase64, emission),
     ).toBlob();
   };
 
@@ -2897,16 +2905,17 @@ export default function HtmlCaptureSalePage() {
     }
   };
 
-  const downloadTicket = async (documentNumber: string, noteId: number) => {
+  const downloadTicket = async (documentNumber: string, noteId: number, emissionDateTime: string) => {
     if (isTicketOutputBlocked()) {
       toast.error("No se puede descargar un comprobante anulado o rechazado.");
       return;
     }
-    const blob = await buildTicketBlob(documentNumber, noteId);
-    await downloadBrowserFile(
-      blob,
-      `${documentNumber || `TICKET_${Date.now()}`}.pdf`,
-    );
+    try {
+      const blob = await buildTicketBlob(documentNumber, noteId, emissionDateTime);
+      await downloadBrowserFile(blob, `${documentNumber || `TICKET_${Date.now()}`}.pdf`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo descargar el comprobante.");
+    }
   };
 
   const printTicket = async (ticket = lastTicket) => {
@@ -2927,7 +2936,7 @@ export default function HtmlCaptureSalePage() {
       );
     }
 
-    const blob = await buildTicketBlob(ticket.documentNumber, ticket.noteId);
+    const blob = await buildTicketBlob(ticket.documentNumber, ticket.noteId, ticket.emissionDateTime);
     let response: Response;
     try {
       response = await fetch(`${PRINT_AGENT_BASE_URL}/v1/print`, {
@@ -3009,7 +3018,7 @@ export default function HtmlCaptureSalePage() {
 
       const blob = isInvoice
         ? await buildDocumentBlob(documentNumber, noteId)
-        : await buildTicketBlob(documentNumber, noteId);
+        : await buildTicketBlob(documentNumber, noteId, lastTicket.emissionDateTime);
       const formData = new FormData();
       formData.append(
         "pdf",
@@ -3398,6 +3407,7 @@ export default function HtmlCaptureSalePage() {
     const notaSaldo = isPagoVariosSale ? total : 0;
 
     setIsSaving(true);
+    const saleEmissionDateTime = localDateTime();
     try {
       const result = await apiRequest({
         url: buildApiUrl("/Nota/crearOrden"),
@@ -3411,7 +3421,7 @@ export default function HtmlCaptureSalePage() {
             notaId: 0,
             notaDocu: doc.docu,
             clienteId,
-            notaFecha: localDateTime(),
+            notaFecha: saleEmissionDateTime,
             notaUsuario: session.username,
             usuarioId: session.userId,
             notaFormaPago,
@@ -3520,7 +3530,7 @@ export default function HtmlCaptureSalePage() {
 
       const sunat = doc.docu === "FACTURA" ? parseSunatResult(result) : null;
       const rejectedInvoice = sunat ? isRejectedSunatResult(sunat) : false;
-      const ticket = { documentNumber, noteId: parsed.noteId };
+      const ticket = { documentNumber, noteId: parsed.noteId, emissionDateTime: saleEmissionDateTime };
       setLastTicket(ticket);
       if (
         !isPagoVariosSale &&
@@ -3841,7 +3851,7 @@ export default function HtmlCaptureSalePage() {
                 type="button"
                 className="inline-flex h-10 items-center gap-2 rounded-lg border border-blue-300 bg-blue-50 px-3 text-sm font-medium text-blue-800 transition-colors hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={() =>
-                  downloadTicket(lastTicket.documentNumber, lastTicket.noteId)
+                  downloadTicket(lastTicket.documentNumber, lastTicket.noteId, lastTicket.emissionDateTime)
                 }
                 disabled={isBlockedViewedNote}
               >

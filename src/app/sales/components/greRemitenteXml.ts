@@ -15,6 +15,21 @@ const escapeXml = (value: string) =>
 
 const text = (value: string | undefined) => escapeXml(value?.trim() ?? "");
 
+export const validarMotivoGre = (reason: string, description: string): string => {
+  if (!reason?.trim()) return "Seleccione el motivo de traslado.";
+  if (!["04", "13"].includes(reason)) return "Seleccione un motivo de traslado disponible.";
+  if (reason === "13" && !description?.trim()) return "Describa el motivo de traslado.";
+  return "";
+};
+
+export const validarDestinatarioGre = (same: string, name: string, document: string, senderName: string, senderRuc: string): string => {
+  if (same !== "SI" && same !== "NO") return "Indique si el destinatario es el mismo remitente.";
+  if (!name?.trim() || !/^(\d{8}|\d{11})$/.test(document?.trim() || "")) return "Agregue un destinatario con nombre y DNI o RUC válido.";
+  if (same === "SI" && (name.trim() !== senderName.trim() || document.trim() !== senderRuc.trim())) return "Los datos del destinatario deben coincidir con el remitente.";
+  if (same === "NO" && senderRuc.trim() && document.trim() === senderRuc.trim()) return "El destinatario tiene el mismo RUC del remitente; seleccione Sí.";
+  return "";
+};
+
 const documentType = (document: string) =>
   /^\d{11}$/.test(document.trim()) ? "6" : "1";
 
@@ -70,14 +85,15 @@ export function crearXmlGreRemitente(values: DeliveryGuideValues, emisor: GreEmi
   </cac:DeliveryCustomerParty>
   <cac:Shipment>
     <cbc:ID>1</cbc:ID>
-    <cbc:HandlingCode>04</cbc:HandlingCode>
-    <cbc:Information>${text(values.reasonDescription)}</cbc:Information>
+    <cbc:HandlingCode>${text(values.reason)}</cbc:HandlingCode>
+    ${values.reason === "13" ? `<cbc:HandlingInstructions>${text(values.reasonDescription)}</cbc:HandlingInstructions>` : ""}
     <cbc:GrossWeightMeasure unitCode="${text(values.weightUnit)}">${text(values.grossWeight)}</cbc:GrossWeightMeasure>
+    ${values.m1Vehicle === "SI" ? "<cbc:SpecialInstructions>SUNAT_Envio_IndicadorTrasladoVehiculoM1L</cbc:SpecialInstructions>" : ""}
     <cac:ShipmentStage>
       <cbc:TransportModeCode>02</cbc:TransportModeCode>
       <cac:TransitPeriod><cbc:StartDate>${text(values.deliveryDate)}</cbc:StartDate></cac:TransitPeriod>
-      <cac:TransportMeans><cac:RoadTransport><cbc:LicensePlateID>${text(values.vehiclePlate)}</cbc:LicensePlateID></cac:RoadTransport></cac:TransportMeans>
-      <cac:DriverPerson><cbc:ID schemeID="1">${text(values.driverDocument)}</cbc:ID></cac:DriverPerson>
+      ${values.vehiclePlate.trim() ? `<cac:TransportMeans><cac:RoadTransport><cbc:LicensePlateID>${text(values.vehiclePlate)}</cbc:LicensePlateID></cac:RoadTransport></cac:TransportMeans>` : ""}
+      ${values.m1Vehicle !== "SI" && values.driverDocument.trim() ? `<cac:DriverPerson><cbc:ID schemeID="1">${text(values.driverDocument)}</cbc:ID></cac:DriverPerson>` : ""}
     </cac:ShipmentStage>
     <cac:Delivery><cac:DeliveryAddress>
       <cbc:ID>${text(values.arrivalUbigeo)}</cbc:ID>
@@ -92,7 +108,7 @@ ${values.items.map((item, index) => `  <cac:DespatchLine>
     <cbc:ID>${index + 1}</cbc:ID>
     <cbc:DeliveredQuantity unitCode="${text(item.unit)}">${text(item.quantity)}</cbc:DeliveredQuantity>
     <cac:OrderLineReference><cbc:LineID>${index + 1}</cbc:LineID></cac:OrderLineReference>
-    <cac:Item>${item.code.trim() ? `<cac:SellersItemIdentification><cbc:ID>${text(item.code)}</cbc:ID></cac:SellersItemIdentification>` : ""}<cbc:Description>${text(item.description)}</cbc:Description></cac:Item>
+    <cac:Item><cbc:Description>${text(item.description)}</cbc:Description>${item.code.trim() ? `<cac:SellersItemIdentification><cbc:ID>${text(item.code)}</cbc:ID></cac:SellersItemIdentification>` : ""}${item.sunatCode?.trim() ? `<cac:CommodityClassification><cbc:ItemClassificationCode listID="UNSPSC" listAgencyName="GS1 US" listName="Item Classification">${text(item.sunatCode)}</cbc:ItemClassificationCode></cac:CommodityClassification>` : ""}</cac:Item>
   </cac:DespatchLine>`).join("\n")}
 </DespatchAdvice>
 `;

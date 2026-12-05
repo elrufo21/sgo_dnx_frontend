@@ -11,6 +11,7 @@ import PurchanseEdit from "@/app/purchases/pages/purchanseEdit";
 import HtmlCaptureSalePage from "./pages/HtmlCaptureSalePage";
 import ObsCashierCapturePage from "./pages/ObsCashierCapturePage";
 import DeliveryGuidePage from "./pages/DeliveryGuidePage";
+import DeliveryGuideListPage from "./pages/DeliveryGuideListPage";
 import { Navigate } from "react-router";
 
 export default [
@@ -99,13 +100,23 @@ export default [
   },
   {
     path: "sales/delivery-guide",
-    element: <DeliveryGuidePage />,
+    element: <DeliveryGuideListPage />,
     handle: {
       breadcrumb: [
         { label: "Ventas", to: "/sales" },
         { label: "Guía de remisión" },
       ],
     },
+  },
+  {
+    path: "sales/delivery-guide/new",
+    element: <DeliveryGuidePage />,
+    handle: { breadcrumb: [{ label: "Ventas", to: "/sales" }, { label: "Guías de remisión", to: "/sales/delivery-guide" }, { label: "Nueva guía" }] },
+  },
+  {
+    path: "sales/delivery-guide/:serie/:numero",
+    element: <DeliveryGuidePage />,
+    handle: { breadcrumb: [{ label: "Ventas", to: "/sales" }, { label: "Guías de remisión", to: "/sales/delivery-guide" }, { label: "Consultar guía" }] },
   },
   {
     path: "sales/pos/payment",

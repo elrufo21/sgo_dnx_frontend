@@ -1,6 +1,7 @@
 import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 export type DeliveryGuideItem = {
+  productId?: number;
   description: string;
   code: string;
   sunatCode: string;
@@ -10,6 +11,7 @@ export type DeliveryGuideItem = {
 };
 
 export type DeliveryGuideValues = {
+  transferCase: "" | "sameCompany" | "other";
   serie: string;
   number: string;
   deliveryDate: string;
@@ -18,9 +20,18 @@ export type DeliveryGuideValues = {
   reasonDescription: string;
   recipient: string;
   recipientDocument: string;
+  recipientSameAsSender: "" | "SI" | "NO";
   departure: string;
+  departureDepartment: string;
+  departureProvince: string;
+  departureDistrict: string;
+  departureDetail: string;
   departureUbigeo: string;
   arrival: string;
+  arrivalDepartment: string;
+  arrivalProvince: string;
+  arrivalDistrict: string;
+  arrivalDetail: string;
   arrivalUbigeo: string;
   transportMode: string;
   transshipment: string;
@@ -48,109 +59,129 @@ const date = (value: string) => {
   return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : text(value);
 };
 
+const formatTime = (value: string) => {
+  const [hour, minute] = value.split(":");
+  if (!hour || !minute) return text(value);
+  const hours = Number(hour);
+  return `${String(hours % 12 || 12).padStart(2, "0")}:${minute} ${hours < 12 ? "AM" : "PM"}`;
+};
+
 const styles = StyleSheet.create({
-  page: { width: 800, height: 1150, padding: 14, fontFamily: "Helvetica", fontSize: 10, color: "#000" },
-  content: { padding: 4 },
-  top: { height: 120, flexDirection: "row", alignItems: "flex-start" },
-  qr: { width: 90, height: 90, marginTop: 20, marginLeft: 8 },
-  company: { flex: 1, paddingTop: 10, alignItems: "center" },
-  companyName: { fontSize: 21, textAlign: "center" },
-  emitted: { marginTop: 76, fontSize: 11 },
-  documentBox: { width: 260, height: 74, borderWidth: 1.2, marginTop: 5, alignItems: "center", justifyContent: "center" },
-  boxLine: { fontSize: 14, fontWeight: "bold", lineHeight: 18, textAlign: "center" },
-  dataRow: { flexDirection: "row", marginTop: 26, gap: 25 },
-  dataCell: { flex: 1, flexDirection: "row" },
+  page: { paddingHorizontal: 18, paddingTop: 20, paddingBottom: 34, fontFamily: "Helvetica", fontSize: 9, color: "#151515" },
+  header: { flexDirection: "row", alignItems: "flex-start", gap: 14, marginBottom: 20 },
+  qr: { width: 72, height: 72, marginTop: 10 },
+  company: { flex: 1, minHeight: 92, justifyContent: "space-between", paddingVertical: 2 },
+  companyName: { fontSize: 15 },
+  documentBox: { width: 204, flexShrink: 0, borderWidth: 1, paddingVertical: 8, paddingHorizontal: 6 },
+  documentText: { fontFamily: "Helvetica-Bold", fontSize: 10, color: "#151515", textAlign: "center" },
+  columns: { flexDirection: "row", gap: 18, marginBottom: 10 },
+  column: { flex: 1, gap: 10 },
   label: { fontWeight: "bold" },
-  value: { flex: 1 },
-  wide: { marginTop: 24, flexDirection: "row" },
-  table: { marginTop: 24, borderWidth: 1, borderBottomWidth: 0 },
-  tableHeader: { flexDirection: "row", minHeight: 53, backgroundColor: "#d1d1d1", borderBottomWidth: 1 },
-  tableRow: { flexDirection: "row", minHeight: 20, borderBottomWidth: 1 },
-  cell: { borderRightWidth: 1, paddingHorizontal: 3, paddingVertical: 3, justifyContent: "center" },
-  lastCell: { paddingHorizontal: 3, paddingVertical: 3, justifyContent: "center" },
-  header: { fontSize: 10, textAlign: "center" },
+  addresses: { gap: 14 },
+  address: { flexDirection: "row", gap: 6 },
+  addressLabel: { width: 72, fontWeight: "bold" },
+  addressValue: { flex: 1 },
+  section: { fontWeight: "bold", marginTop: 10, marginBottom: 8 },
+  row: { flexDirection: "row", borderLeftWidth: 0.5, borderBottomWidth: 0.5 },
+  tableHeader: { backgroundColor: "#d8d8d8", borderTopWidth: 0.5 },
+  shaded: { backgroundColor: "#f1f1f1" },
+  cell: { borderRightWidth: 0.5, paddingHorizontal: 3, paddingVertical: 3, justifyContent: "center" },
+  columnTitle: { fontSize: 8, textAlign: "center" },
   item: { fontSize: 8 },
   centered: { textAlign: "center" },
   right: { textAlign: "right" },
-  below: { marginTop: 14, fontSize: 11 },
-  section: { marginTop: 18, fontSize: 11 },
-  footer: { position: "absolute", bottom: 10, left: 8, right: 8, fontSize: 8, fontWeight: "bold", textAlign: "center" },
+  summary: { gap: 9, marginTop: 10 },
+  footer: { position: "absolute", bottom: 13, left: 18, right: 18, fontSize: 8, color: "#555", textAlign: "center" },
 });
 
 const columns = [
-  ["N°", 28],
-  ["Bien\nnormalizado", 65],
-  ["Código de\nBien", 55],
-  ["Código\nproducto\nSUNAT", 64],
-  ["Partida\narancelaria", 75],
-  ["Código\nGTIN", 58],
-  ["Descripción Detallada", 290],
-  ["Unidad de\nmedida", 58],
-  ["Cantidad", 70],
+  ["N°", "3.5%"],
+  ["Bien\nnormalizado", "9%"],
+  ["Código de bien", "8%"],
+  ["Código producto SUNAT", "8.5%"],
+  ["Partida arancelaria", "9.5%"],
+  ["Código GTIN", "7.5%"],
+  ["Descripción detallada", "35%"],
+  ["Unidad de medida", "9%"],
+  ["Cantidad", "10%"],
 ] as const;
 
-export function DeliveryGuidePdf({ values, company, qrBase64 = "" }: DeliveryGuidePdfProps) {
-  const companyName = upper(company.name, "MI EMPRESA");
-  const documentNumber = `${upper(values.serie, "EG01")}-${text(values.number, "00000001").padStart(8, "0")}`;
+const reasonLabel: Record<string, string> = { "04": "TRASLADO ENTRE ESTABLECIMIENTOS", "13": "OTROS" };
+const quantityFormat = new Intl.NumberFormat("en-US", { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 3 });
+
+function Field({ label, value }: { label: string; value: string }) {
+  return <Text><Text style={styles.label}>{label}: </Text>{value}</Text>;
+}
+
+export function DeliveryGuidePdf({ values, company, qrBase64 }: DeliveryGuidePdfProps) {
+  const documentNumber = `${upper(values.serie)}-${text(values.number).padStart(8, "0")}`;
+  const recipientType = text(values.recipientDocument).length === 11 ?
+    "REGISTRO ÚNICO DE CONTRIBUYENTES" : "DOCUMENTO NACIONAL DE IDENTIDAD";
 
   return (
     <Document>
-      <Page size={{ width: 800, height: 1150 }} style={styles.page}>
-        <View style={styles.content}>
-          <View style={styles.top}>
-            <View style={styles.qr}>{qrBase64 ? <Image src={qrBase64} style={styles.qr} /> : null}</View>
-            <View style={styles.company}>
-              <Text style={styles.companyName}>{companyName}</Text>
-              <Text style={styles.emitted}>Fecha y hora de emisión : {date(values.deliveryDate)} {text(values.emissionTime, "00:00")} </Text>
-            </View>
-            <View style={styles.documentBox}>
-              <Text style={styles.boxLine}>RUC N°{text(company.ruc)}</Text>
-              <Text style={styles.boxLine}>GUÍA DE REMISIÓN ELECTRÓNICA</Text>
-              <Text style={styles.boxLine}>REMITENTE</Text>
-              <Text style={styles.boxLine}>N° {documentNumber}</Text>
-            </View>
+      <Page size="A4" style={styles.page}>
+        <View style={styles.header} wrap={false}>
+          {qrBase64 ? <Image src={qrBase64} style={styles.qr} /> : null}
+          <View style={styles.company}>
+            <Text style={styles.companyName}>{upper(company.name)}</Text>
+            <Field label="Fecha y hora de emisión" value={`${date(values.deliveryDate)} ${formatTime(values.emissionTime)}`} />
           </View>
+          <View style={styles.documentBox}>
+            <Text style={styles.documentText}>
+              {[`RUC N° ${text(company.ruc)}`, "GUÍA DE REMISIÓN ELECTRÓNICA", "REMITENTE", `N° ${documentNumber}`].join("\n")}
+            </Text>
+          </View>
+        </View>
 
-          <View style={styles.dataRow}>
-            <View style={styles.dataCell}><Text style={styles.label}>Fecha de entrega de Bienes al transportista: </Text><Text style={styles.value}>{date(values.deliveryDate)}</Text></View>
-            <View style={styles.dataCell}><Text style={styles.label}>Punto de Partida </Text><Text style={styles.value}>{upper(values.departure)}</Text></View>
+        <View style={styles.columns} wrap={false}>
+          <View style={styles.column}>
+            <Field label="Fecha de inicio de traslado" value={date(values.deliveryDate)} />
+            <Field label="Motivo de traslado" value={reasonLabel[values.reason] ?? upper(values.reason)} />
+            {values.reasonDescription?.trim() && <Field label="Descripción del motivo" value={upper(values.reasonDescription)} />}
           </View>
-          <View style={styles.dataRow}>
-            <View style={styles.dataCell}><Text style={styles.label}>Motivo de Traslado : </Text><Text style={styles.value}>{upper(values.reason)}</Text></View>
-            <View style={styles.dataCell}><Text style={styles.label}>Punto de llegada </Text><Text style={styles.value}>{upper(values.arrival)}</Text></View>
+          <View style={[styles.column, styles.addresses]}>
+            <View style={styles.address}><Text style={styles.addressLabel}>Punto de partida</Text><Text style={styles.addressValue}>{text(values.departure)}</Text></View>
+            <View style={styles.address}><Text style={styles.addressLabel}>Punto de llegada</Text><Text style={styles.addressValue}>{text(values.arrival)}</Text></View>
           </View>
-          <View style={styles.wide}><Text style={styles.label}>Descripción de Motivo : </Text><Text style={styles.value}>{upper(values.reasonDescription)}</Text></View>
-          <View style={styles.wide}><Text style={styles.label}>Datos del Destinatario : </Text><Text style={styles.value}>{upper(values.recipient)} - REGISTRO ÚNICO DE CONTRIBUYENTES N° {text(values.recipientDocument)}</Text></View>
-          <Text style={[styles.label, { marginTop: 18 }]}>Bienes por transportar:</Text>
+        </View>
 
-          <View style={styles.table}>
-            <View style={styles.tableHeader}>
-              {columns.map(([label, width], index) => (
-                <View key={label} style={index === columns.length - 1 ? [styles.lastCell, { width }] : [styles.cell, { width }]}>
-                  <Text style={styles.header}>{label}</Text>
+        <Field label="Datos del destinatario" value={`${upper(values.recipient)} - ${recipientType} N° ${text(values.recipientDocument)}`} />
+        <View wrap={false} minPresenceAhead={18}>
+          <Text style={styles.section}>Bienes por transportar</Text>
+          <View style={[styles.row, styles.tableHeader]}>
+            {columns.map(([label, width]) => (
+              <View key={label} style={[styles.cell, { width }]}><Text style={styles.columnTitle}>{label}</Text></View>
+            ))}
+          </View>
+        </View>
+        {values.items.map((item, index) => {
+          const cells = [
+            String(index + 1), "NO", text(item.code, ""), text(item.sunatCode, ""), "",
+            text(item.gtin, ""), text(item.description), upper(item.unit), quantityFormat.format(Number(item.quantity)),
+          ];
+          return (
+            <View key={index} style={index % 2 === 0 ? [styles.row, styles.shaded] : styles.row} wrap={false}>
+              {cells.map((value, cellIndex) => (
+                <View key={columns[cellIndex][0]} style={[styles.cell, { width: columns[cellIndex][1] }]}>
+                  <Text style={[styles.item, cellIndex === 8 ? styles.right : cellIndex === 6 ? {} : styles.centered]}>{value}</Text>
                 </View>
               ))}
             </View>
-            {values.items.map((item, index) => (
-              <View key={`${item.description}-${index}`} style={styles.tableRow}>
-                {[
-                  [String(index + 1), ""], ["NO", ""], [upper(item.code), ""], [upper(item.sunatCode), ""], ["", ""], [upper(item.gtin), ""], [upper(item.description), "description"], [upper(item.unit, "UNIDAD (NIU)"), ""], [text(item.quantity, "0"), "quantity"],
-                ].map(([value, kind], cellIndex) => {
-                  const width = columns[cellIndex][1];
-                  return <View key={`${cellIndex}-${value}`} style={cellIndex === columns.length - 1 ? [styles.lastCell, { width }] : [styles.cell, { width }]}><Text style={[styles.item, kind === "description" || cellIndex === 6 ? {} : styles.centered, kind === "quantity" ? styles.right : {}]}>{value}</Text></View>;
-                })}
-              </View>
-            ))}
-          </View>
+          );
+        })}
 
-          <Text style={styles.below}>Unidad de Medida del Peso Bruto: {upper(values.weightUnit, "KGM")}</Text>
-          <Text style={styles.below}>Peso Bruto total de la carga: {text(values.grossWeight, "0")}</Text>
-          <Text style={[styles.label, styles.section]}>Datos del traslado:</Text>
-          <Text style={styles.section}>Modalidad de Traslado: {upper(values.transportMode)}</Text>
-          <Text style={styles.section}>Indicador de transbordo programado: {upper(values.transshipment)}</Text>
-          <Text style={styles.section}>Indicador de traslado en vehículos de categoría M1 o L: {upper(values.m1Vehicle)}</Text>
-          <Text style={styles.footer}>Esta es una representación impresa sin valor tributario de la Guía de Remisión Electrónica generada en el sistema de la SUNAT. Puede verificarla utilizando su clave SOL</Text>
+        <View style={styles.summary} wrap={false}>
+          <Field label="Unidad de medida del peso bruto" value={upper(values.weightUnit)} />
+          <Field label="Peso bruto total de la carga" value={text(values.grossWeight)} />
+          <Text style={styles.label}>Datos del traslado</Text>
+          <Field label="Modalidad de traslado" value={values.transportMode === "02" ? "Privado" : text(values.transportMode)} />
+          <Field label="Indicador de transbordo programado" value={upper(values.transshipment)} />
+          <Field label="Indicador de traslado en vehículos de categoría M1 o L" value={upper(values.m1Vehicle)} />
+          {!!values.vehiclePlate?.trim() && <Field label="Placa del vehículo" value={upper(values.vehiclePlate)} />}
+          {values.m1Vehicle !== "SI" && !!values.driverDocument?.trim() && <Field label="DNI del conductor" value={text(values.driverDocument)} />}
         </View>
+        <Text fixed style={styles.footer}>BORRADOR SIN VALOR TRIBUTARIO</Text>
       </Page>
     </Document>
   );

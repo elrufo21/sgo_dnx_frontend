@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
-import { indexProductCatalog, searchProductCatalog } from "../src/app/sales/helpers/productCatalogSearch.ts";
+import { catalogProductKey, indexProductCatalog, searchProductCatalog } from "../src/app/sales/helpers/productCatalogSearch.ts";
 
 const products = [
   { codigo: "25IAP027", nombre: "DXN KIMONO - TALLA M", estado: "ACTIVO" },
   { codigo: "PEKIT13", nombre: "KIT PRÉMIUM BUSINESS", estado: "ACTIVO" },
   { codigo: "OTRO", nombre: "NO DISPONIBLE", estado: "INACTIVO" },
 ];
+assert.equal(catalogProductKey({ id: 1, codigo: "DUP" }), "DUP");
+assert.notEqual(catalogProductKey({ id: 1, codigo: "DUP" }, true), catalogProductKey({ id: 2, codigo: "DUP" }, true));
 const index = indexProductCatalog(products);
 assert.deepEqual(index.products, products.slice(0, 2));
 for (const empty of ["", "   ", "---"]) assert.equal(searchProductCatalog(index, empty), index.products);

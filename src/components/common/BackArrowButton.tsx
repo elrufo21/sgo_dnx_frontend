@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 
 interface BackArrowButtonProps {
   fallbackTo?: string;
+  to?: string;
   className?: string;
   title?: string;
   ariaLabel?: string;
@@ -11,6 +12,7 @@ interface BackArrowButtonProps {
 
 export function BackArrowButton({
   fallbackTo = "/",
+  to,
   className,
   title = "Volver",
   ariaLabel = "Volver",
@@ -76,7 +78,7 @@ export function BackArrowButton({
   };
 
   const handleBack = () => {
-    const target = resolveParentPath(location.pathname);
+    const target = to ?? resolveParentPath(location.pathname);
     navigate(`${target}${preserveSearch ? location.search : ""}`, {
       replace: true,
     });

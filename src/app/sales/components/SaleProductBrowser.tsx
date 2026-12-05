@@ -11,6 +11,8 @@ type SaleProductBrowserProps = {
   loading: boolean;
   disabled: boolean;
   lockedQuantityCodes?: Set<string>;
+  keyByProductId?: boolean;
+  quantityOnly?: boolean;
   autoFocus: boolean;
   visible: boolean;
   searchRef: RefObject<HTMLInputElement | null>;
@@ -43,7 +45,7 @@ export function SaleProductBrowser({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3">
+      <div className={catalogProps.quantityOnly ? "flex flex-wrap items-center gap-2" : "flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3"}>
         <div className="min-w-0 flex-1">
           <SearchInput
             ref={searchRef}

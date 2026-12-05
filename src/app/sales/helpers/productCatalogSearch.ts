@@ -1,5 +1,8 @@
 import type { Product } from "@/app/products/types/product";
 
+export const catalogProductKey = (product: Product, keyByProductId = false) =>
+  keyByProductId ? String(product.id) : product.codigo;
+
 const normalizeSearch = (value: string) => value
   .normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")

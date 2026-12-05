@@ -577,7 +577,7 @@ export default function DataTable<T extends RowData>({
 
   return (
     <section ref={tableSectionRef} style={viewportHeight !== null ? { height: viewportHeight } : undefined} className={`min-w-0 w-full rounded-2xl border border-slate-200 bg-white shadow-[0_12px_30px_-18px_rgba(15,23,42,0.45)] ${fillAvailableHeight ? "flex h-full min-h-0 flex-col" : viewportHeight !== null ? "flex min-h-0 flex-col" : ""}`}>
-      <div className="shrink-0 border-b border-slate-200 px-4 py-4 sm:px-5">
+      {(searchControl || toolbarLeading || toolbarAction || renderFilters) ? <div className="shrink-0 border-b border-slate-200 px-4 py-4 sm:px-5">
         {toolbarLayout === "filters-inline" ? (
           <div className="data-table-inline-toolbar flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto pb-1">
             {toolbarLeading ? (
@@ -622,7 +622,7 @@ export default function DataTable<T extends RowData>({
             </div>
           </div>
         )}
-      </div>
+      </div> : null}
 
       <div className={`space-y-3 px-3 py-3 md:hidden ${fillAvailableHeight || viewportHeight !== null ? "min-h-0 flex-1 overflow-auto" : ""}`}>
         {isLoading ? (

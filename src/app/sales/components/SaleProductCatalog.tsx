@@ -3,7 +3,7 @@ import type { CellContext, ColumnDef } from "@tanstack/react-table";
 import DataTable from "@/components/DataTable";
 import NavigableNumberInput from "@/components/inputs/NavigableNumberInput";
 import type { SaleRow } from "@/app/sales/helpers/saleRows";
-import { indexProductCatalog, searchProductCatalog } from "@/app/sales/helpers/productCatalogSearch";
+import { catalogProductKey, indexProductCatalog, searchProductCatalog } from "@/app/sales/helpers/productCatalogSearch";
 import type { Product } from "@/app/products/types/product";
 
 type CatalogProps = {
@@ -12,11 +12,13 @@ type CatalogProps = {
   loading: boolean;
   disabled: boolean;
   lockedQuantityCodes?: Set<string>;
+  keyByProductId?: boolean;
+  quantityOnly?: boolean;
   search: string;
   onQuantityChange: (product: Product, value: string) => void;
 };
 
-type QuantityContextValue = Pick<CatalogProps, "disabled" | "onQuantityChange" | "lockedQuantityCodes"> & {
+type QuantityContextValue = Pick<CatalogProps, "disabled" | "onQuantityChange" | "lockedQuantityCodes" | "keyByProductId"> & {
   quantities: Map<string, number>;
 };
 
@@ -28,7 +30,7 @@ function QuantityCell({ row }: CellContext<Product, unknown>) {
   const [draft, setDraft] = useState<string | null>(null);
   if (!context) throw new Error("Falta el contexto del catálogo de productos.");
   const product = row.original;
-  const quantity = context.quantities.get(product.codigo) ?? 0;
+  const quantity = context.quantities.get(catalogProductKey(product, context.keyByProductId)) ?? 0;
 
   return (
     <NavigableNumberInput
@@ -51,7 +53,7 @@ function QuantityCell({ row }: CellContext<Product, unknown>) {
 }
 
 // Stable renderers preserve input focus while quantities update in the shared detail.
-const columns: ColumnDef<Product, unknown>[] = [
+const quantityColumns: ColumnDef<Product, unknown>[] = [
   { accessorKey: "codigo", header: "Código" },
   {
     accessorKey: "nombre",
@@ -59,6 +61,10 @@ const columns: ColumnDef<Product, unknown>[] = [
     meta: { tdClassName: "min-w-48 whitespace-normal" },
   },
   { id: "cantidadVenta", header: "Cantidad", cell: QuantityCell, meta: { align: "right" } },
+];
+
+const saleColumns: ColumnDef<Product, unknown>[] = [
+  ...quantityColumns,
   {
     accessorKey: "preVenta",
     header: "Precio",
@@ -78,16 +84,17 @@ const columns: ColumnDef<Product, unknown>[] = [
   { accessorKey: "pv", header: "PV", cell: ({ getValue }) => money(getValue()), meta: { align: "right" } },
 ];
 
-const CatalogResults = memo(function CatalogResults({ index, search, loading }: {
+const CatalogResults = memo(function CatalogResults({ index, search, loading, quantityOnly }: {
   index: ReturnType<typeof indexProductCatalog>;
   search: string;
   loading: boolean;
+  quantityOnly: boolean;
 }) {
   const filteredProducts = useMemo(() => searchProductCatalog(index, search), [index, search]);
   return (
       <DataTable
         viewportFill={false}
-        columns={columns}
+        columns={quantityOnly ? quantityColumns : saleColumns}
         data={filteredProducts}
         manualFiltering
         isLoading={loading}
@@ -101,15 +108,15 @@ const CatalogResults = memo(function CatalogResults({ index, search, loading }: 
   );
 });
 
-export function SaleProductCatalog({ products, rows, loading, disabled, lockedQuantityCodes, search, onQuantityChange }: CatalogProps) {
+export function SaleProductCatalog({ products, rows, loading, disabled, lockedQuantityCodes, keyByProductId = false, quantityOnly = false, search, onQuantityChange }: CatalogProps) {
   const index = useMemo(() => indexProductCatalog(products), [products]);
   const deferredSearch = useDeferredValue(search);
-  const quantities = useMemo(() => new Map(rows.map((row) => [row.code, row.quantity])), [rows]);
-  const context = useMemo(() => ({ quantities, disabled, lockedQuantityCodes, onQuantityChange }), [quantities, disabled, lockedQuantityCodes, onQuantityChange]);
+  const quantities = useMemo(() => new Map(rows.map((row) => [keyByProductId ? catalogProductKey(row.product, true) : row.code, row.quantity])), [rows, keyByProductId]);
+  const context = useMemo(() => ({ quantities, disabled, lockedQuantityCodes, keyByProductId, onQuantityChange }), [quantities, disabled, lockedQuantityCodes, keyByProductId, onQuantityChange]);
 
   return (
     <QuantityContext.Provider value={context}>
-      <CatalogResults index={index} search={deferredSearch} loading={loading} />
+      <CatalogResults index={index} search={deferredSearch} loading={loading} quantityOnly={quantityOnly} />
     </QuantityContext.Provider>
   );
 }
