@@ -1,4 +1,6 @@
 import { downloadBrowserFile } from "@/shared/helpers/downloadBrowserFile";
+import { createSalesReceiptPdf } from "@/app/sales/helpers/createSalesReceiptPdf";
+import { useAuthStore } from "@/app/auth/store/auth.store";
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { useLocation, useNavigate, useParams, Link } from "react-router";
@@ -5093,7 +5095,7 @@ const PaymentPage = () => {
     }
   };
 
-  const createComprobanteBlob = useCallback(async () => {
+  const createComprobanteBlob = useCallback(async (format: "a4" | "ticket" = "a4") => {
     const clean = (value: unknown) => String(value ?? "").trim();
     const now = new Date();
     const emissionDateISO =
@@ -5114,6 +5116,46 @@ const PaymentPage = () => {
     const qrTotal = Number(ticketPreviewProps.summary?.total);
     const safeQrIgv = Number.isFinite(qrIgv) ? Math.max(0, qrIgv) : 0;
     const safeQrTotal = Number.isFinite(qrTotal) ? Math.max(0, qrTotal) : 0;
+
+    if (format === "a4" && qrDocTypeCode) {
+      const date = ticketPreviewProps.emissionDate;
+      if (!/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(date)) {
+        throw new Error("No está disponible la fecha original de la venta.");
+      }
+      const company = useAuthStore.getState().user;
+      const district = company?.companyUbigeoName?.trim();
+      return createSalesReceiptPdf({
+        type: qrDocTypeCode,
+        number: ticketPreviewProps.documentNumber,
+        noteId: Number(ticketPreviewProps.noteId),
+        date,
+        dateISO: emissionDateISO,
+        time: ticketPreviewProps.emissionDateTime.match(/\d{1,2}:\d{2}:\d{2}/)?.[0],
+        dueDate: /CONTADO/.test(ticketPreviewProps.condition.toUpperCase()) ? date : undefined,
+        company: {
+          name: company?.companyName || companyNameFromSession,
+          title: district ? `CENTRO DE SERVICIO DXN ${district}` : companyCommercialFromSession,
+          ruc: company?.companyRuc || companyRucFromSession,
+          address: company?.companySunatAddress || companyAddressSunatFromSession,
+          phone: company?.companyPhone,
+        },
+        customer: {
+          name: ticketPreviewProps.clientName,
+          address: ticketPreviewProps.clientAddress,
+          document: clean(ticketPreviewProps.clientId),
+        },
+        condition: ticketPreviewProps.condition,
+        payment: ticketPreviewProps.paymentMethod,
+        bank: ticketPreviewProps.bankEntity,
+        member: ticketPreviewProps.memberCode,
+        transaction: ticketPreviewProps.transactionNumber,
+        items: ticketPreviewProps.items,
+        taxable: ticketPreviewProps.summary.operacionGravada,
+        discount: ticketPreviewProps.summary.descuento,
+        igv: safeQrIgv,
+        total: safeQrTotal,
+      });
+    }
 
     let preGeneratedQrBase64 = "";
     if (qrDocTypeCode) {
@@ -5137,7 +5179,7 @@ const PaymentPage = () => {
         preGeneratedQrBase64={preGeneratedQrBase64}
       />,
     ).toBlob();
-  }, [ticketPreviewProps]);
+  }, [ticketPreviewProps, companyNameFromSession, companyCommercialFromSession, companyRucFromSession, companyAddressSunatFromSession]);
 
   const getComprobanteFileName = useCallback(() => {
     const safeCorrelative =
@@ -5353,7 +5395,7 @@ const PaymentPage = () => {
 
     try {
       setIsPrinting(true);
-      await createComprobanteBlob();
+      await createComprobanteBlob("ticket");
 
       /** const res = await fetch("http://localhost:3000/print", {
         method: "POST",

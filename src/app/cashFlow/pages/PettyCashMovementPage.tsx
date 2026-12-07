@@ -176,13 +176,15 @@ export default function PettyCashMovementPage() {
 
   const viewedMovement = movements.find((item) => item.id === viewingId);
   const canAttachImage = viewing && viewedMovement !== undefined;
+  const removingImage = !!viewedMovement?.rutaImagen.trim() && !imagePreview && !imageFile;
 
   const attachImage = async () => {
-    if (viewingId === null || !imageFile || !viewedMovement) return;
+    if (viewingId === null || !viewedMovement || (!imageFile && !removingImage)) return;
 
     const data = new FormData();
     data.append("usuarioId", String(userId));
-    data.append("imagen", imageFile);
+    if (imageFile) data.append("imagen", imageFile);
+    else data.append("eliminarImagen", "true");
     data.append("rutaImagenActual", viewedMovement.rutaImagen);
     setSaving(true);
     try {
@@ -480,7 +482,7 @@ export default function PettyCashMovementPage() {
               <div className="mt-4 flex justify-end">
                 {viewing ? (
                   <div className="flex gap-2">
-                    {canAttachImage && imageFile && (
+                    {canAttachImage && (imageFile || removingImage) && (
                       <button
                         type="button"
                         onClick={() => void attachImage()}

@@ -13,6 +13,7 @@ import { toast } from "@/shared/ui/toast";
 import { useDialogStore } from "@/app/store/dialog.store";
 import { useAuthStore } from "@/app/auth/store/auth.store";
 import type { ColumnDef } from "@tanstack/react-table";
+import axios from "axios";
 import { Eye, Plus, Save, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -109,6 +110,7 @@ export default function DepositosCentroPage() {
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<Deposito | null>(null);
   const [image, setImage] = useState<File | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
   const [preview, setPreview] = useState("");
   const [imageUnavailable, setImageUnavailable] = useState(false);
   const [deleteId, setDeleteId] = useState<number | null>(null);
@@ -199,6 +201,7 @@ export default function DepositosCentroPage() {
   const clear = () => {
     setSelected(null);
     setImage(null);
+    setRemoveImage(false);
     setPreview("");
     setImageUnavailable(false);
     form.reset(EMPTY_FORM);
@@ -213,6 +216,7 @@ export default function DepositosCentroPage() {
       importe: String(row.importe),
     });
     setImage(null);
+    setRemoveImage(false);
     setImageUnavailable(false);
     setPreview(row.rutaImagen ? resolveMediaUrl(row.rutaImagen) : "");
   };
@@ -238,11 +242,7 @@ export default function DepositosCentroPage() {
     if (values.movimiento === "YAPE" && values.entidad !== "BCP")
       values.entidad = "BCP";
     if (!image)
-      return toast.error(
-        selected
-          ? "Selecciona la imagen que deseas adjuntar."
-          : "Adjunta la imagen del depósito.",
-      );
+      return toast.error("La imagen del depósito es obligatoria. Adjunta una imagen.");
     if (
       image &&
       (!/^image\/(jpeg|png|webp)$/.test(image.type) ||
@@ -271,14 +271,20 @@ export default function DepositosCentroPage() {
     try {
       const result = await apiRequest<
         { ok?: boolean; mensaje?: string },
-        FormData,
-        { ok?: boolean; mensaje?: string }
+        FormData
       >({
         url: `${API_BASE_URL}/DepositosCentro`,
         method: "POST",
         data,
-        fallback: { ok: false, mensaje: "No se pudo guardar el depósito." },
       });
+      if (axios.isAxiosError(result)) {
+        const message = result.response?.data?.mensaje;
+        return toast.error(
+          typeof message === "string" && message.trim()
+            ? message
+            : "No se pudo guardar el depósito.",
+        );
+      }
       if (!result?.ok)
         return toast.error(
           result?.mensaje || "No se pudo guardar el depósito.",
@@ -507,6 +513,7 @@ export default function DepositosCentroPage() {
                           "La imagen debe ser JPG, PNG o WEBP y pesar hasta 5 MB.",
                         );
                       setImage(file);
+                      setRemoveImage(false);
                       setPreview(URL.createObjectURL(file));
                       setImageUnavailable(false);
                     }}
@@ -529,6 +536,7 @@ export default function DepositosCentroPage() {
                     disabled={saving}
                     onClick={() => {
                       setImage(null);
+                      setRemoveImage(true);
                       setPreview("");
                       setImageUnavailable(false);
                     }}
@@ -550,7 +558,7 @@ export default function DepositosCentroPage() {
                   <Plus className="h-4 w-4" />
                   Nuevo
                 </button>
-                {canManage && (!selected || image) && (
+                {canManage && (!selected || image || removeImage) && (
                   <button
                     type="submit"
                     disabled={saving}

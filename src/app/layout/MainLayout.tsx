@@ -6,6 +6,18 @@ import {
   ChevronRight,
   Bell,
   Truck,
+  Calculator,
+  ChartNoAxesColumn,
+  ChartPie,
+  ClipboardList,
+  ReceiptText,
+  Settings,
+  ShoppingBag,
+  ShoppingCart,
+  Users,
+  Wallet,
+  Wrench,
+  type LucideIcon,
 } from "lucide-react";
 import {
   useCallback,
@@ -53,13 +65,15 @@ type NavLinkItem = {
   label: string;
   to: string;
   state?: Record<string, boolean>;
+  icon?: LucideIcon;
 };
 type NavGroupItem = {
   label: string;
   id: string;
   children: NavLinkItem[];
+  icon: LucideIcon;
 };
-type NavItem = NavLinkItem | NavGroupItem;
+type NavItem = (NavLinkItem & { icon: LucideIcon }) | NavGroupItem;
 
 export default function MainLayout() {
   const navigate = useNavigate();
@@ -626,6 +640,7 @@ export default function MainLayout() {
     const caja: NavGroupItem = {
       label: "Caja",
       id: "caja",
+      icon: Wallet,
       children: [
         {
           label: "Control de flujo de caja",
@@ -665,6 +680,7 @@ export default function MainLayout() {
     const reportes: NavGroupItem = {
       label: "Reportes",
       id: "reportes",
+      icon: ChartNoAxesColumn,
       children: [
         {
           label: "Reporte de ventas",
@@ -692,6 +708,7 @@ export default function MainLayout() {
     const logistica: NavGroupItem = {
       label: "Logística",
       id: "logistica",
+      icon: Truck,
       children: [
         {
           label: "Apertura y cierre de almacén",
@@ -715,12 +732,14 @@ export default function MainLayout() {
       */ {
         label: "Ventas",
         to: "/sales/html_capture/new",
+        icon: ShoppingCart,
         state: { resetSearchFilter: true },
       },
 
       {
         label: "Lista de ventas ",
         to: "/sales/order_notes",
+        icon: ClipboardList,
         state: { resetOrderNotesFilters: true, resetSearchFilter: true },
       },
 
@@ -728,11 +747,13 @@ export default function MainLayout() {
       {
         label: "Contabilidad",
         to: "/accounting",
+        icon: Calculator,
         state: { resetSearchFilter: true },
       },
       {
         label: "Cliente",
         to: "/customers",
+        icon: Users,
         state: { resetSearchFilter: true },
       },
       logistica,
@@ -740,27 +761,32 @@ export default function MainLayout() {
       {
         label: "Facturas servicio",
         to: "/service-invoices",
+        icon: ReceiptText,
         state: { resetSearchFilter: true },
       },
       reportes,
       {
         label: "Resumen PVS",
         to: "/reports/pvs",
+        icon: ChartPie,
       },
       {
         label: "Compras",
         to: "/shopping",
+        icon: ShoppingBag,
         state: { resetSearchFilter: true },
       },
 
       {
         label: "Mantenimiento",
         to: "/maintenance",
+        icon: Wrench,
         state: { resetSearchFilter: true },
       },
       {
         label: "Configuración",
         to: "/configuration",
+        icon: Settings,
         state: { resetSearchFilter: true },
       },
     ];
@@ -856,6 +882,8 @@ export default function MainLayout() {
   // Render de items del menú
   const renderNavItem = (item: NavLinkItem, alwaysShowLabel = false) => {
     const active = pathname === item.to || pathname.startsWith(item.to + "/");
+    const showLabel = open || alwaysShowLabel;
+    const Icon = showLabel ? ChevronRight : (item.icon ?? ChevronRight);
 
     return (
       <Link
@@ -863,13 +891,13 @@ export default function MainLayout() {
         to={item.to}
         state={item.state}
         className={`group flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
-          !open && !alwaysShowLabel ? "justify-center" : "justify-start"
+          showLabel ? "justify-start" : "justify-center"
         } ${
           active
             ? "bg-slate-700 text-white shadow-sm"
             : "text-slate-200 hover:bg-slate-700/70 hover:text-white"
         }`}
-        title={!open && !alwaysShowLabel ? item.label : undefined}
+        title={showLabel ? undefined : item.label}
         aria-label={item.label}
         onClick={(event) => {
           setMobileOpen(false);
@@ -879,8 +907,8 @@ export default function MainLayout() {
           }
         }}
       >
-        <ChevronRight size={16} className="shrink-0" aria-hidden="true" />
-        {(open || alwaysShowLabel) && (
+        <Icon size={showLabel ? 16 : 20} className="shrink-0" aria-hidden="true" />
+        {showLabel && (
           <span className="truncate">{item.label}</span>
         )}
       </Link>
@@ -893,16 +921,16 @@ export default function MainLayout() {
       const active = item.children.some(
         (child) => pathname === child.to || pathname.startsWith(`${child.to}/`),
       );
-      const expanded =
-        (open || alwaysShowLabel) &&
-        (search.length > 0 || openMenuGroup === item.id);
+      const showLabel = open || alwaysShowLabel;
+      const expanded = showLabel && (search.length > 0 || openMenuGroup === item.id);
+      const Icon = showLabel ? ChevronDown : item.icon;
       return (
         <div key={item.id}>
           <button
             type="button"
             aria-expanded={expanded}
             onClick={() => {
-              if (!open && !alwaysShowLabel) {
+              if (!showLabel) {
                 setOpen(true);
                 setOpenMenuGroup(item.id);
               } else {
@@ -911,16 +939,16 @@ export default function MainLayout() {
                 );
               }
             }}
-            className={`group flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ${!open && !alwaysShowLabel ? "justify-center" : "justify-start"} ${active ? "bg-slate-700 text-white shadow-sm" : "text-slate-200 hover:bg-slate-700/70 hover:text-white"}`}
-            title={!open && !alwaysShowLabel ? item.label : undefined}
+            className={`group flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ${showLabel ? "justify-start" : "justify-center"} ${active ? "bg-slate-700 text-white shadow-sm" : "text-slate-200 hover:bg-slate-700/70 hover:text-white"}`}
+            title={showLabel ? undefined : item.label}
             aria-label={item.label}
           >
-            <ChevronDown size={16} className="shrink-0" aria-hidden="true" />
-            {(open || alwaysShowLabel) && (
+            <Icon size={showLabel ? 16 : 20} className="shrink-0" aria-hidden="true" />
+            {showLabel && (
               <span className="flex-1 truncate text-left">{item.label}</span>
             )}
           </button>
-          {expanded && (open || alwaysShowLabel) && (
+          {expanded && (
             <div className="ml-3 mt-1 space-y-1 border-l border-slate-600 pl-2">
               {item.children.map((child) =>
                 renderNavItem(child, alwaysShowLabel),

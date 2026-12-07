@@ -9,6 +9,7 @@ interface BoletaBatchConfigState {
   listaProductosTabla: boolean;
   editarProductosObs: boolean;
   companyDistrict: string;
+  companyContact: { id: number; email: string } | null;
   flagCaja: boolean;
   hayCajasAbiertas: boolean | null;
   flagAsistencia: boolean;
@@ -258,6 +259,7 @@ export const useBoletaBatchConfigStore = create<BoletaBatchConfigState>(
     listaProductosTabla: false,
     editarProductosObs: false,
     companyDistrict: "",
+    companyContact: null,
     flagCaja: false,
     hayCajasAbiertas: null,
     flagAsistencia: true,
@@ -302,6 +304,9 @@ export const useBoletaBatchConfigStore = create<BoletaBatchConfigState>(
           listaProductosTabla: normalizeBooleanFlag(company?.listaProductosTabla ?? company?.ListaProductosTabla),
           editarProductosObs: normalizeBooleanFlag(company?.editarProductosObs ?? company?.EditarProductosObs),
           companyDistrict: normalizeText(company?.companiaDistrito ?? company?.CompaniaDistrito),
+          companyContact: company
+            ? { id: companyId, email: normalizeText(company.companiaEmail ?? company.CompaniaEmail) }
+            : null,
           hayCajasAbiertas,
           flagAsistencia: normalizeBooleanFlag(company?.flagAsistencia ?? company?.FlagAsistencia, true),
           correosAdmin: normalizeText(company?.correosAdmin ?? company?.CorreosAdmin),

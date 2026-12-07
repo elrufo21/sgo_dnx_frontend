@@ -56,7 +56,7 @@ import {
   saveManualSaleDraft,
   type ExternalCaptureDraftData,
 } from "@/app/sales/persistence/externalCaptureDraft";
-import { ServiceInvoicePdfDocument } from "@/app/serviceInvoices/components/ServiceInvoicePdf";
+import { createSalesReceiptPdf } from "@/app/sales/helpers/createSalesReceiptPdf";
 import { resolveCaptureDocumentType } from "@/app/sales/helpers/captureDocument";
 import {
   capturedSaleTotalMatches,
@@ -86,7 +86,6 @@ import { useBoletaBatchConfigStore } from "@/app/configuration/store/boletaBatch
 import type { Client } from "@/app/customers/types/customer";
 import type { Product } from "@/app/products/types/product";
 import type { PosCartItem } from "@/app/pos/types/pos";
-import type { ServiceInvoiceListItem } from "@/app/serviceInvoices/types/serviceInvoice";
 
 type CaptureData = ExternalCaptureDraftData;
 const MOSTRAR_RECUPERAR_CDR = false;
@@ -573,6 +572,7 @@ const readSession = () => {
       companyId: 1,
       username: "USUARIO",
       companyName: "",
+      companyLegalName: "",
       companyRuc: "",
       companyAddress: "",
       companyDistrict: "",
@@ -608,6 +608,7 @@ const readSession = () => {
       safeTrim(user?.displayName) || safeTrim(user?.username) || "USUARIO",
     companyName:
       safeTrim(user?.companyCommercialName) || safeTrim(user?.companyName),
+    companyLegalName: safeTrim(user?.companyName),
     companyRuc: safeTrim(user?.companyRuc),
     companyAddress: safeTrim(user?.companySunatAddress),
     companyDistrict: safeTrim(user?.companyUbigeoName),
@@ -2723,82 +2724,44 @@ export default function HtmlCaptureSalePage() {
     ).toBlob();
   };
 
-  const buildDocumentBlob = async (documentNumber: string, noteId: number) => {
-    const isBoleta = form.docTypeCode === "03";
-    const qrClientDoc = isBoleta
-      ? safeTrim(form.customerDoc) || "00000000"
-      : safeTrim(form.customerRuc) || "00000000000";
-    const qrData = [
-      session.companyRuc || "20601070155",
-      form.docTypeCode,
-      documentNumber,
-      totals.igv.toFixed(2),
-      totals.total.toFixed(2),
-      form.emissionDate || localDate(),
-      isBoleta ? "01" : "06",
-      qrClientDoc,
-    ].join("|");
-    const preGeneratedQrBase64 = await generateTicketQrBase64(qrData);
-    const [serie = isBoleta ? "BA01" : "FA01", ...numberParts] =
-      documentNumber.split("-");
-    const invoice: ServiceInvoiceListItem = {
-      compra: {
-        compraId: noteId,
-        notaId: noteId,
-        companiaId: session.companyId,
-        documento: DOC_CONFIG[form.docTypeCode].docu,
-        tipoCodigo: form.docTypeCode,
-        compraConcepto: form.concept,
-        serie,
-        numero: numberParts.join("-") || documentNumber,
-        nroComprobante: documentNumber,
-        fechaEmision: form.emissionDate || localDate(),
-        fechaRegistro: form.emissionDate || localDate(),
-        clienteId: selectedClient?.id,
-        clienteRazon: form.customerName || "CLIENTE",
-        clienteRuc: form.customerRuc,
-        clienteDni: form.customerDoc,
-        direccionFiscal: form.address || "-",
-        subTotal: totals.base,
-        igv: totals.igv,
-        total: totals.total,
-        saldo: totals.total,
-        formaPago: form.paymentMethod,
-        condicion: form.condition,
-        entidadBancaria: form.bankEntity,
-        nroOperacion: form.operationNumber,
-        codigoCliente: form.memberCode,
-        notaTransaccion: form.transactionNumber,
-        totalDetalles: rows.length,
+  const buildDocumentBlob = async (documentNumber: string, noteId: number, emissionDateTime: string) => {
+    const type = form.docTypeCode;
+    if (type === "101") return buildTicketBlob(documentNumber, noteId, emissionDateTime);
+    const emission = ticketEmissionFromSale(emissionDateTime);
+    if (!emission) throw new Error("No está disponible la fecha y hora originales de la venta.");
+    const district = companyDistrict || session.companyDistrict;
+    const isCash = /CONTADO/.test(form.condition.toUpperCase());
+    return createSalesReceiptPdf({
+      type,
+      number: documentNumber,
+      noteId,
+      date: emission.date,
+      dateISO: emission.dateISO,
+      time: emission.dateTime.split(" ")[1],
+      dueDate: isCash ? emission.date : undefined,
+      company: {
+        name: session.companyLegalName || session.companyName,
+        title: district ? `CENTRO DE SERVICIO DXN ${district}` : session.companyName,
+        ruc: session.companyRuc,
+        address: session.companyAddress,
+        phone: session.companyPhone,
       },
-      detalles: rows.map((row, index) => ({
-        detalleCompraId: index + 1,
-        compraId: noteId,
-        productId: row.product.id,
-        codigoProducto: row.code,
-        unidadMedida: row.product.unidadMedida || "NIU",
-        detalleDesc: row.description,
-        detalleCant: row.quantity,
-        detallePrecio: row.price,
-        importe: row.quantity * row.price,
-        pv: row.pv,
-        sv: row.sv,
-      })),
-    };
-
-    return await pdf(
-      ServiceInvoicePdfDocument({
-        invoice,
-        company: {
-          name: session.companyName,
-          district: companyDistrict,
-          ruc: session.companyRuc,
-          address: session.companyAddress,
-          phone: session.companyPhone,
-        },
-        preGeneratedQrBase64,
-      }),
-    ).toBlob();
+      customer: {
+        name: form.customerName,
+        address: form.address,
+        document: safeTrim(type === "01" ? form.customerRuc : form.customerDoc),
+      },
+      condition: form.condition,
+      payment: form.paymentMethod,
+      bank: form.bankEntity,
+      member: form.memberCode,
+      transaction: form.transactionNumber,
+      items: cartItems,
+      taxable: totals.base,
+      discount: totals.discount,
+      igv: totals.igv,
+      total: totals.total,
+    });
   };
 
   const isTicketOutputBlocked = () =>
@@ -2905,13 +2868,13 @@ export default function HtmlCaptureSalePage() {
     }
   };
 
-  const downloadTicket = async (documentNumber: string, noteId: number, emissionDateTime: string) => {
+  const downloadDocument = async (documentNumber: string, noteId: number, emissionDateTime: string) => {
     if (isTicketOutputBlocked()) {
       toast.error("No se puede descargar un comprobante anulado o rechazado.");
       return;
     }
     try {
-      const blob = await buildTicketBlob(documentNumber, noteId, emissionDateTime);
+      const blob = await buildDocumentBlob(documentNumber, noteId, emissionDateTime);
       await downloadBrowserFile(blob, `${documentNumber || `TICKET_${Date.now()}`}.pdf`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo descargar el comprobante.");
@@ -3016,9 +2979,7 @@ export default function HtmlCaptureSalePage() {
         throw new Error("No se encontraron el XML y CDR del comprobante.");
       }
 
-      const blob = isInvoice
-        ? await buildDocumentBlob(documentNumber, noteId)
-        : await buildTicketBlob(documentNumber, noteId, lastTicket.emissionDateTime);
+      const blob = await buildDocumentBlob(documentNumber, noteId, lastTicket.emissionDateTime);
       const formData = new FormData();
       formData.append(
         "pdf",
@@ -3851,7 +3812,7 @@ export default function HtmlCaptureSalePage() {
                 type="button"
                 className="inline-flex h-10 items-center gap-2 rounded-lg border border-blue-300 bg-blue-50 px-3 text-sm font-medium text-blue-800 transition-colors hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={() =>
-                  downloadTicket(lastTicket.documentNumber, lastTicket.noteId, lastTicket.emissionDateTime)
+                  downloadDocument(lastTicket.documentNumber, lastTicket.noteId, lastTicket.emissionDateTime)
                 }
                 disabled={isBlockedViewedNote}
               >

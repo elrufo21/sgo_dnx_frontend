@@ -6,7 +6,9 @@ El formulario muestra Movimiento a todo el ancho, Entidad bancaria y Nro. operac
 
 El comprobante llena el ancho disponible del formulario en un recuadro cuadrado, junto a los iconos del lado derecho; las imágenes rectangulares se recortan solo en esta vista. El icono de vista permite verla completa ampliada; también hay un icono para adjuntar o reemplazar la imagen. Si la imagen no está disponible para la web, se indica en el formulario.
 
-El icono **Limpiar imagen** retira la vista y descarta cualquier archivo seleccionado que aún no se haya guardado. No elimina la imagen ya guardada en el depósito; al volver a seleccionarlo, esta vuelve a mostrarse.
+La imagen es obligatoria para registrar un depósito y para reemplazar el comprobante de un depósito existente. El icono **Limpiar imagen** retira la vista y descarta el archivo seleccionado. Al pulsar **Guardar** sin una imagen, se muestra el aviso de que es obligatoria. El comprobante anterior permanece guardado hasta que se confirme su reemplazo.
+
+Si el servidor rechaza el guardado con un mensaje de validación, el formulario muestra ese mensaje. Ante un error de conexión o una respuesta sin mensaje, muestra un aviso general.
 
 El listado inicia con el rango desde el primer día del mes hasta hoy. Al seleccionar una fecha fin y existir un rango válido, la consulta se ejecuta automáticamente; también se puede usar el botón de búsqueda. Si varias consultas coinciden, se muestran los resultados de la más reciente.
 
