@@ -2,6 +2,8 @@
 
 El formulario registra depósitos y otros ingresos de los centros, incluyendo el importe, su descripción y el comprobante adjunto.
 
+El formulario muestra Movimiento a todo el ancho, Entidad bancaria y Nro. operación juntos, y Descripción e importe en filas completas, siguiendo la distribución de Caja Chica.
+
 El comprobante llena el ancho disponible del formulario en un recuadro cuadrado, junto a los iconos del lado derecho; las imágenes rectangulares se recortan solo en esta vista. El icono de vista permite verla completa ampliada; también hay un icono para adjuntar o reemplazar la imagen. Si la imagen no está disponible para la web, se indica en el formulario.
 
 El icono **Limpiar imagen** retira la vista y descarta cualquier archivo seleccionado que aún no se haya guardado. No elimina la imagen ya guardada en el depósito; al volver a seleccionarlo, esta vuelve a mostrarse.

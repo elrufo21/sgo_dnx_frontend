@@ -415,16 +415,18 @@ export default function DepositosCentroPage() {
                 {formatDate(selected.fecha)} · {selected.usuario}
               </p>
             )}
-            <div className="grid gap-2 sm:grid-cols-2 desktop:grid-cols-1">
-              <HookFormSelect<FormValues>
-                name="movimiento"
-                label="Movimiento"
-                options={[
-                  { value: "", label: "(SELECCIONE)" },
-                  ...MOVEMENTS.map((value) => ({ value, label: value })),
-                ]}
-                disabled={!canManage || saving || !!selected}
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2">
+                <HookFormSelect<FormValues>
+                  name="movimiento"
+                  label="Movimiento"
+                  options={[
+                    { value: "", label: "(SELECCIONE)" },
+                    ...MOVEMENTS.map((value) => ({ value, label: value })),
+                  ]}
+                  disabled={!canManage || saving || !!selected}
+                />
+              </div>
               <HookFormSelect<FormValues>
                 name="entidad"
                 label="Entidad bancaria"
@@ -462,20 +464,24 @@ export default function DepositosCentroPage() {
                   movimiento === "YAPE"
                 }
               />
-              <HookFormInput<FormValues>
-                name="descripcion"
-                label="Descripción"
-                maxLength={500}
-                disabled={!canManage || saving || !!selected}
-              />
-              <HookFormInput<FormValues>
-                name="importe"
-                label="Efectivo S/"
-                type="number"
-                min="0.01"
-                step="0.01"
-                disabled={!canManage || saving || !!selected}
-              />
+              <div className="col-span-2">
+                <HookFormInput<FormValues>
+                  name="descripcion"
+                  label="Descripción"
+                  maxLength={500}
+                  disabled={!canManage || saving || !!selected}
+                />
+              </div>
+              <div className="col-span-2">
+                <HookFormInput<FormValues>
+                  name="importe"
+                  label="Efectivo S/"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  disabled={!canManage || saving || !!selected}
+                />
+              </div>
             </div>
             <div className="flex items-start gap-1">
               <div className="min-w-0 flex-1">
