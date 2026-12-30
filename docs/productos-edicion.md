@@ -16,6 +16,8 @@ El selector de sublínea sincroniza el texto de la opción seleccionada aunque e
 
 Al crear o editar, la respuesta `existe Codigo` se presenta como **«El código de producto ya existe»**, conserva los datos ingresados y sitúa el cursor al final del código para corregirlo. Al abrir un producto para editar, el foco pasa a **Nombre del Producto**. Los errores de conexión o respuestas inválidas se muestran como fallos de guardado y no agregan un producto ficticio a la lista. Cuando la API devuelve un mensaje de validación HTTP 4xx, se muestra ese mensaje.
 
+En la ruta habitual de guardado, el backend compara el código enviado con el código guardado del producto identificado por su ID. Si permanece igual (sin contar espacios al inicio y al final), permite editar el precio u otros datos incluso cuando existen duplicados anteriores. Al crear o cambiar el código, mantiene la comprobación de duplicados. Las diferencias de mayúsculas y minúsculas se consideran un cambio y se comprueban según la comparación de la base de datos. Esta excepción no corrige los duplicados existentes. La ruta alternativa que utiliza `uspIngresarProducto` depende de la versión instalada de ese procedimiento y puede seguir rechazando la edición si contiene su propia validación de duplicados.
+
 ## Valores numéricos
 
 En productos inventariables, **Cantidad en Stock** es obligatoria y solo admite números enteros al escribir o pegar. La validación también impide guardar decimales. Si un producto existente tiene una cantidad decimal, debe corregirse antes de guardar. Los servicios mantienen la cantidad en cero.
